@@ -95,7 +95,7 @@
     </dependencies>
 
     <build>
-        <finalName>base_demo</finalName>
+        <finalName>base_rd</finalName>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

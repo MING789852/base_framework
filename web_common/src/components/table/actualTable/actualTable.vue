@@ -82,6 +82,9 @@ const props = withDefaults(defineProps<CommonTableProp>(), {
   dictList: () => {
     return {}
   },
+  dictTagMapping: () => {
+    return {}
+  },
   //表格方法const tableFn = new TableFnClass()
   tableFn: () => new TableFnClass(),
   formFn: () => new FormFnClass(),
@@ -143,7 +146,12 @@ const {
   deleteFileIdList: deleteFileIdList
 })
 
+interface Scope {
+  row: any,
+  $index: number
+}
 defineSlots<{
+  columnItemValue(props: { item: ColumnDefine,scope:Scope}): any
   columnItem(props: { item: ColumnDefine}): any,
   preSelectionColumn():any,
   endSelectionColumn():any,
@@ -186,10 +194,16 @@ defineSlots<{
     <slot name="endSelectionColumn"/>
     <template v-for="item in columnsComputed" :key="item.prop">
       <CommonTableColumn :table-fn="tableFn"
-                         :item="item" :dict-list="dictMapping" v-model:delete-file-id-list="deleteFileIdList"
+                         :item="item"
+                         :dict-list="dictMapping"
+                         :dictTagMapping="dictTagMapping"
+                         v-model:delete-file-id-list="deleteFileIdList"
                          v-model:upload-map="uploadMap">
         <template #columnItem="columItem">
           <slot  name="columnItem" :item="columItem.item"/>
+        </template>
+        <template #columnItemValue="columItemValue">
+          <slot  name="columnItemValue" :item="columItemValue.item" :scope="columItemValue.scope"/>
         </template>
       </CommonTableColumn>
     </template>

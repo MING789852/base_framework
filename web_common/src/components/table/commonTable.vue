@@ -86,6 +86,10 @@ const props = withDefaults(defineProps<CommonTableProp>(), {
   dictList: () => {
     return {}
   },
+  // 字典表映射
+  dictTagMapping: () => {
+    return {}
+  },
   //表格方法const tableFn = new TableFnClass()
   tableFn: () => new TableFnClass(),
   formFn: () => new FormFnClass(),
@@ -121,7 +125,12 @@ const queryModel = defineModel<QueryDefine>('query', {
 const loading = ref(false)
 const isAdd = ref(false)
 const selectTableData = ref([])
+interface Scope {
+  row: any,
+  $index: number
+}
 defineSlots<{
+  columnItemValue(props: { item: ColumnDefine,scope:Scope}): any
   columnItem(props: { item: ColumnDefine}): any,
   header():any,
   header_left():any,
@@ -299,6 +308,9 @@ const { width: tableWidth, height: tableHeight } = useElementSize(tableContainer
           </template>
           <template #columnItem="columItem">
             <slot  name="columnItem" :item="columItem.item"/>
+          </template>
+          <template #columnItemValue="columItemValue">
+            <slot  name="columnItemValue" :item="columItemValue.item" :scope="columItemValue.scope"/>
           </template>
         </actual-table>
       </flex-full-scroll-container>

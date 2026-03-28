@@ -55,7 +55,9 @@ enum ColumnTypeEnum {
   //多级展示
   LEVEL = "LEVEL",
   //文件上传
-  FILE = "file"
+  FILE = "file",
+  //自定义
+  CUSTOM = "custom",
 }
 
 export default ColumnTypeEnum

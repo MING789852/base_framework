@@ -442,6 +442,9 @@ class Common {
             if ([ColumnTypeEnum.EDIT_DATE_TIME].map(item=>item.toString()).includes(value.type)){
                 type=QueryTypeEnum.DATE_TIME
             }
+            if ([ColumnTypeEnum.EDIT_MONTH].map(item=>item.toString()).includes(value.type)){
+                type=QueryTypeEnum.MONTH
+            }
             if ([ColumnTypeEnum.COMMON].map(item=>item.toString()).includes(value.type)){
                 type=QueryTypeEnum.COMMON
             }

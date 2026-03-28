@@ -194,6 +194,9 @@ const textAreaSize = (data: any, index: number, prop: string,desFormDefine: DesF
             <div v-if="item.type === DesFormColumnTypeEnum.COMMON">
               {{ displayObject(viewData, item.prop) }}
             </div>
+            <div class="w-full whitespace-pre-wrap break-all break-words" v-if="item.type === DesFormColumnTypeEnum.COMMON_OVER">
+              {{ displayObject(viewData, item.prop) }}
+            </div>
             <div v-else-if="item.type === DesFormColumnTypeEnum.DICT_COMMON">
               {{ getValueByDic(viewData, item.prop) }}
             </div>

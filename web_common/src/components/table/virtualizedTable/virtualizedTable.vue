@@ -82,6 +82,9 @@ const props = withDefaults(defineProps<CommonTableProp>(), {
   dictList: () => {
     return {}
   },
+  dictTagMapping: () => {
+    return {}
+  },
   //表格方法const tableFn = new TableFnClass()
   tableFn: () => new TableFnClass(),
   formFn: () => new FormFnClass(),
@@ -250,6 +253,7 @@ const onSort = (sortBy: SortBy) => {
           :row-index="rowProps.rowIndex"
           :row-data="rowProps.rowData"
           :dict-list="dictList"
+          :dictTagMapping="dictTagMapping"
           :row-height="rowHeight"
           :table-fn="tableFn"
           :border="border"

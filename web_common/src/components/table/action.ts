@@ -64,7 +64,9 @@ export interface CommonTableProp {
     //列定义
     columns: Array<ColumnDefine>,
     //字典表
-    dictList?: Object,
+    dictList?: any,
+    //字典标签映射
+    dictTagMapping?: any,
     //api方法
     api?: ApiBase,
     //表格方法const tableFn = new TableFnClass()

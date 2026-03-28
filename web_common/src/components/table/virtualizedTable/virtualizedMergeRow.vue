@@ -11,6 +11,7 @@ interface Prop {
   rowIndex?: number,
   rowData?: any,
   dictList?: any,
+  dictTagMapping?: any,
   border?: boolean,
   tableFn?: TableFnClass,
   rowColumnSpanMap?: any
@@ -25,6 +26,7 @@ const props = withDefaults(defineProps<Prop>(), {
   border: () => false,
   rowHeight: () => 0,
   dictList: () => ({}),
+  dictTagMapping: ()=> ({}),
   rowColumnSpanMap: () => ({}),
   tableFn: () => new TableFnClass(),
 })
@@ -104,6 +106,7 @@ const getStyle = (rowIndex: number,colIndex:number) => {
     <table-column-value v-for="(item,index) in columns"
                         :item="item"
                         :dict-list="dictList"
+                        :dictTagMapping="dictTagMapping"
                         :table-fn="tableFn"
                         :style="getStyle(rowIndex,index)"
                         :class="border?'border_right':''"

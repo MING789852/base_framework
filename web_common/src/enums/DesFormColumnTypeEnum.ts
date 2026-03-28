@@ -14,6 +14,7 @@ enum DesFormColumnTypeEnum {
     IMG_LIST='img_list',
     //普通展示（无法编辑）
     COMMON = "common",
+    COMMON_OVER="common_over",
     //如果数据为空，则展示按钮，非空则不展示
     BUTTON_SELECT = "button_select",
     //多选

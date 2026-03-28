@@ -11,25 +11,31 @@ import EditFile from "@/components/EditFile/editFile.vue";
 import common from "@/utils/common";
 import EditButtonSelect from "@/components/EditButtonSelect/EditButtonSelect.vue";
 
-//有文件字段时必传
-const uploadMap = defineModel<Map<String,File>>('uploadMap',{required:false,default:new Map<String,File>()})
-const deleteFileIdList = defineModel<string[]>('deleteFileIdList',{required:false,default:[]})
 interface Scope {
   row: any,
   $index: number
 }
+defineSlots<{
+  columnItemValue(props: { item: ColumnDefine,scope:Scope}): any
+}>()
+
+//有文件字段时必传
+const uploadMap = defineModel<Map<String,File>>('uploadMap',{required:false,default:new Map<String,File>()})
+const deleteFileIdList = defineModel<string[]>('deleteFileIdList',{required:false,default:[]})
 // const scope = defineModel<Scope>('scope',{required:false,default:reactive({row:{},$index:0})})
 
 interface Props{
   size?:"" | "default" | "small" | "large",
   item: ColumnDefine,
   dictList: any,
+  dictTagMapping?: any,
   tableFn?:TableFnClass
   scope?:Scope
 }
 const  props = withDefaults(defineProps<Props>(),{
   size: ()=>'small',
   dictList: ()=> {return {}},
+  dictTagMapping: ()=> {return {}},
   tableFn:()=> new TableFnClass()
 })
 const dictMapping = computed(()=>{
@@ -89,12 +95,21 @@ const getValueOrNullByDic=(row:any,dictProp:string,rowProp:string)=>{
 const getTagType=(row:any,prop:string)=>{
   let tagObj:DictTag=getValueOrNullByDic(row,prop + 'Tag',prop)
   if (tagObj==null){
-    return 'primary'
+    //再判断是否有传入dictTagMapping
+    let mapping=props.dictTagMapping[prop]
+    if (isNullOrUnDef(mapping)){
+      return 'primary'
+    }
+    let type = mapping[row[prop]]
+    return type??'primary'
   }else {
     return tagObj.type
   }
 }
 const showTag=(row:any,prop:string)=>{
+  if (!isNullOrUnDef(props.dictTagMapping[prop])){
+    return true
+  }
   return !isNullOrUnDef(dictMapping.value[prop])&&!isNullOrUnDef(dictMapping.value[prop + 'Tag'])
 }
 const displayObject = (row:any,prop:string) => {
@@ -296,6 +311,9 @@ const canEditFn = (row:any,rowIndex:number,prop:string)=>{
     <!-- HTML -->
     <template v-else-if="item.type === ColumnTypeEnum.HTML">
       <div v-html="scope.row[item.prop]"/>
+    </template>
+    <template v-else-if="item.type === ColumnTypeEnum.CUSTOM">
+      <slot name="columnItemValue" :item="item" :scope="scope"/>
     </template>
   </div>
 </template>

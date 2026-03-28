@@ -4,8 +4,14 @@ import TableFnClass from "@/class/TableFnClass";
 import ColumnTypeEnum from "@/enums/ColumnTypeEnum";
 import TableColumnValue from "@/components/table/tableColumnValue/tableColumnValue.vue";
 import {computed} from "vue";
+
+interface Scope {
+  row: any,
+  $index: number
+}
 defineSlots<{
   columnItem(props: { item: ColumnDefine}): any
+  columnItemValue(props: { item: ColumnDefine,scope:Scope}): any
 }>()
 
 //有文件字段时必传
@@ -15,11 +21,13 @@ interface Props{
   size?:"" | "default" | "small" | "large",
   item: ColumnDefine,
   dictList: any,
+  dictTagMapping?: any,
   tableFn?:TableFnClass
 }
 const  props = withDefaults(defineProps<Props>(),{
   size: ()=>'small',
   dictList: ()=> {return {}},
+  dictTagMapping: ()=> {return {}},
   tableFn:()=> new TableFnClass()
 })
 const showColumn = (item:ColumnDefine) => {
@@ -110,13 +118,24 @@ const dictMapping = computed(()=>{
                 v-model:delete-file-id-list="deleteFileIdList"
                 :size="size"
                 :table-fn="tableFn"
-                :item="levelItem" :dict-list="dictMapping"/>
+                :item="levelItem" :dict-list="dictMapping">
+              <template #columnItem="columItem">
+                <slot  name="columnItem" :item="columItem.item"/>
+              </template>
+              <template #columnItemValue="columItemValue">
+                <slot  name="columnItemValue" :item="columItemValue.item" :scope="columItemValue.scope"/>
+              </template>
+            </CommonTableColumn>
           </template>
         </template>
        <table-column-value v-else v-bind="props"
                            :scope="scope"
                            v-model:delete-file-id-list="deleteFileIdList"
-                           v-model:upload-map="uploadMap"/>
+                           v-model:upload-map="uploadMap">
+         <template #columnItemValue="columItemValue">
+           <slot  name="columnItemValue" :item="columItemValue.item" :scope="columItemValue.scope"/>
+         </template>
+       </table-column-value>
       </template>
     </el-table-column>
     <slot v-else name="columnItem" :item="item"/>

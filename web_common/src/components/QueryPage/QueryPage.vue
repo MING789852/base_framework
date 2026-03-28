@@ -48,7 +48,7 @@ const handleCurrentChange = (val: number) => {
       :size="size"
       :background="background"
       @size-change="handleSizeChange"
-      @current-change="handleCurrentChange"
+      @update:current-page="handleCurrentChange"
   />
 </template>
 

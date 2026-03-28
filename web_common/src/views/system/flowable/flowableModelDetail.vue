@@ -273,7 +273,7 @@ const userTaskDetailColumns: Array<DetailColumnDefine> = [
   {prop: 'singleUser', label: '单人员选择',type: QueryTypeEnum.OPTION, disabled: false},
   {prop: 'candidateUsers', label: '多人员选择',type: QueryTypeEnum.MULTIPLE_OPTION, disabled: false},
   // {prop: 'textValue', label: '节点名称',type: QueryTypeEnum.INPUT, placeholder:'不填写时默认审批人员', disabled: false},
-  {prop: 'customVar', label: '自定义变量',type: QueryTypeEnum.INPUT, disabled: false,placeholder:"必须使用${}包裹变量,例如${processVar}或${func.execute()};单签直接传人员id,会签和或签传人员id数组"},
+  {prop: 'customVar', label: '自定义变量',type: QueryTypeEnum.INPUT, disabled: false,placeholder:"${}包裹变量,单签人员id,会签和或签传人员id数组"},
   {prop: 'approvalCount', label: '审批通过数量',type: QueryTypeEnum.INPUT, disabled: false},
   {prop: 'category', label: '节点分类',type: QueryTypeEnum.INPUT, disabled: false},
 ]
