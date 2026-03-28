@@ -5,6 +5,8 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.google.gson.Gson;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
 import com.xm.advice.exception.exception.CommonException;
 import com.xm.util.http.enums.HttpMethodEnum;
 import com.xm.util.http.params.HttpOperationResponse;
@@ -128,8 +130,17 @@ public class OkHttpOperation extends HttpOperation{
                 httpOperationResponse.setByteContent(byteString.toByteArray());
                 Charset charsetByResponseBody = getCharsetByResponseBody(body);
                 httpOperationResponse.setStrContent(byteString.string(charsetByResponseBody));
+                // 判定大小超出5MB就不完整输出请求结果（5MB = 5 * 1024 * 1024 bytes）
+                long fileSize = httpOperationResponse.getByteContent().length;
+                String logContent;
+                if (fileSize > 5 * 1024 * 1024) {
+//                    logContent = StrUtil.subPre(httpOperationResponse.getStrContent(), 100);
+                    logContent = StrUtil.format("响应结果过长->{}MB，不输出具体内容",fileSize/1024/1024);
+                }else {
+                    logContent = httpOperationResponse.getStrContent();
+                }
                 //打印日志
-                String msg = StrUtil.format("{} HttpStatusCode->{}\n 耗时->{}ms\n 请求结果->{}", format, httpStatusCode,time,httpOperationResponse.getStrContent());
+                String msg = StrUtil.format("{} HttpStatusCode->{}\n 耗时->{}ms\n 请求结果->{}", format, httpStatusCode,time,logContent);
                 log.info(msg);
             }
             return httpOperationResponse;
@@ -157,9 +168,24 @@ public class OkHttpOperation extends HttpOperation{
         try {
             return gson.fromJson(res,tClass);
         }catch (Exception e){
-            String msg=StrUtil.format("请求返回转换为->{}失败,原因->{}",tClass.getName(),ExceptionUtil.stacktraceToString(e));
-            log.error(msg);
-            throw new CommonException(msg);
+            // 如果直接解析失败，尝试先解析为字符串，再解析内层
+            try {
+                // 第一步：解析为JsonElement（会处理转义）
+                JsonElement element = JsonParser.parseString(res);
+                // 如果是字符串类型，获取其字符串值（这会去除最外层的引号）
+                if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()) {
+                    String innerJson = element.getAsString();
+                    // 第二步：解析内层JSON
+                    return gson.fromJson(innerJson, tClass);
+                } else {
+                    // 如果不是字符串，直接解析
+                    return gson.fromJson(element, tClass);
+                }
+            } catch (Exception e2) {
+                String msg=StrUtil.format("请求返回转换为->{}失败,原因->{}",tClass.getName(),ExceptionUtil.stacktraceToString(e));
+                log.error(msg);
+                throw new CommonException(msg);
+            }
         }
     }
 

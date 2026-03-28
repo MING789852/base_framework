@@ -7,7 +7,6 @@ import com.xm.core.rabbitmq.*;
 import com.xm.util.id.SnowIdUtil;
 import com.xm.util.lock.LockUtil;
 import com.xm.util.retry.RetryUtil;
-import com.xm.util.retry.params.RetryParams;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.core.*;
@@ -134,11 +133,11 @@ public class RabbitMqServiceImpl implements RabbitMqService {
                 RabbitMqListenerAdapter handlerMessageListener=new RabbitMqListenerAdapter(listener,false,handleRetryTemplate);
                 handlerMessageListener.setMessageConverter(messageConverter);
                 handler.setMessageListener(handlerMessageListener);
-                handler.setConcurrentConsumers(1);
-                handler.setMaxConcurrentConsumers(5);
-                handler.setPrefetchCount(100);
+                handler.setConcurrentConsumers(params.getConcurrentConsumers());
+                handler.setMaxConcurrentConsumers(params.getMaxConcurrentConsumers());
+                handler.setPrefetchCount(params.getPrefetchCount());
                 handler.setAcknowledgeMode(AcknowledgeMode.MANUAL);
-                //声明失败重试
+                //声明队列、交换器或绑定等资源失败重试/
                 handler.setDeclarationRetries(2);
                 handler.setRetryDeclarationInterval(5000L);
                 handler.start();
@@ -153,12 +152,12 @@ public class RabbitMqServiceImpl implements RabbitMqService {
                 RabbitMqListenerAdapter deadLetterHandlerMessageListener=new RabbitMqListenerAdapter(listener,true,deadLetterRetryTemplate);
                 deadLetterHandlerMessageListener.setMessageConverter(messageConverter);
                 deadLetterHandler.setMessageListener(deadLetterHandlerMessageListener);
-                deadLetterHandler.setConcurrentConsumers(1);
-                deadLetterHandler.setMaxConcurrentConsumers(5);
-                deadLetterHandler.setPrefetchCount(100);
+                deadLetterHandler.setConcurrentConsumers(params.getConcurrentConsumers());
+                deadLetterHandler.setMaxConcurrentConsumers(params.getMaxConcurrentConsumers());
+                deadLetterHandler.setPrefetchCount(params.getPrefetchCount());
                 deadLetterHandler.setAcknowledgeMode(AcknowledgeMode.MANUAL);
                 deadLetterHandler.setDefaultRequeueRejected(false);
-                //声明失败重试
+                //声明队列、交换器或绑定等资源失败重试/
                 deadLetterHandler.setDeclarationRetries(2);
                 deadLetterHandler.setRetryDeclarationInterval(5000L);
                 deadLetterHandler.start();
@@ -194,7 +193,6 @@ public class RabbitMqServiceImpl implements RabbitMqService {
     @Override
     public void addDirectListener(String queueName, String exchangeName, String routingKey, RabbitMqActionListener listener) {
         RabbitMqParams params=new RabbitMqParams();
-        params.setHandlerRetryParams(new RetryParams());
         addDirectListener(queueName, exchangeName, routingKey, listener,params);
     }
 

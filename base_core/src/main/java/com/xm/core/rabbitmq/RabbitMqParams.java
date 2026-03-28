@@ -5,6 +5,10 @@ import lombok.Data;
 
 @Data
 public class RabbitMqParams {
-    private RetryParams handlerRetryParams;
+    private int concurrentConsumers=1;
+    private int maxConcurrentConsumers=5;
+    private int prefetchCount=100;
+
+    private RetryParams handlerRetryParams=new RetryParams();
     private RetryParams deadLetterRetryParams;
 }
