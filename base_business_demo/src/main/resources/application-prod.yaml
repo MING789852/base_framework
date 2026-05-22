@@ -4,23 +4,6 @@
 #    html-temp-path: /home/base-project/generate/html/
 #    wk-html-to-pdf-bin-path: wkhtmltopdf
 #    pdf-path: /home/base-project/generate/pdf/
-#流程引擎初始化
-flowable:
-  #关闭定时任务job
-  async-executor-activate: false
-  #关闭无用功能
-  idm:
-    enabled: false
-  cmmn:
-    enabled: false
-  dmn:
-    enabled: false
-  app:
-    enabled: false
-  form:
-    enabled: false
-  event registry:
-    enabled: false
 # IP、域名配置
 ip:
   database: 192.168.1.17
@@ -104,17 +87,18 @@ spring:
     redis:
       namespace: spring:session
   # redis配置
-  redis:
-    host: ${ip.redis}
-    port: 6379
-    password: xxxxx
-    database: 1
-    lettuce:
-      pool:
-        max-active: 200 #池中可以分配的最大连接数，使用负值表示无限制。
-        max-idle: 100 #池中'空闲'连接的最大数量，使用负值表示空闲连接的数量不限。
-        min-idle: 20 #池中要维护的最小空闲连接数的目标，此设置仅在为正时有效。
-        max-wait: -1ms #池中连接耗尽时引发异常之前，等待连接分配的最长时间。使用负值可以无限期等待。
+  data:
+    redis:
+      host: ${ip.redis}
+      port: 6379
+      password: xxxxx
+      database: 1
+      lettuce:
+        pool:
+          max-active: 200 #池中可以分配的最大连接数，使用负值表示无限制。
+          max-idle: 100 #池中'空闲'连接的最大数量，使用负值表示空闲连接的数量不限。
+          min-idle: 20 #池中要维护的最小空闲连接数的目标，此设置仅在为正时有效。
+          max-wait: -1ms #池中连接耗尽时引发异常之前，等待连接分配的最长时间。使用负值可以无限期等待。
   # redisson配置
   redisson:
     host: ${ip.redis}

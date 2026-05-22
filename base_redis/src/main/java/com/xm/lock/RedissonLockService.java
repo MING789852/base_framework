@@ -2,23 +2,18 @@ package com.xm.lock;
 
 import com.xm.advice.exception.exception.CommonException;
 import com.xm.core.lock.LockService;
-import com.xm.util.bean.SpringBeanUtil;
+import lombok.RequiredArgsConstructor;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
-import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Service;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 @Service
-@DependsOn("SpringBeanUtil")
+@RequiredArgsConstructor
 public class RedissonLockService implements LockService {
-    private final static RedissonClient redissonClient;
-
-    static {
-        redissonClient= SpringBeanUtil.getBeanByClass(RedissonClient.class);
-    }
+    private final RedissonClient redissonClient;
 
     @Override
     public String getLockPrefix() {

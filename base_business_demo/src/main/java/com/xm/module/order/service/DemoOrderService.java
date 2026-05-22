@@ -7,7 +7,7 @@ import com.xm.module.order.domain.entity.DemoOrder;
 import com.xm.module.order.domain.params.OrderExportParams;
 import com.xm.module.order.mapper.DemoOrderMapper;
 
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 
 public interface DemoOrderService extends BaseService<DemoOrderMapper, DemoOrder> {

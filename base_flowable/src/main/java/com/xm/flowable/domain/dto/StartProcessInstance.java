@@ -4,7 +4,7 @@ import com.xm.auth.domain.entity.TcUser;
 import com.xm.flowable.listener.FlowableTaskListener;
 import lombok.Data;
 
-import javax.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotBlank;
 import java.util.Map;
 
 @Data

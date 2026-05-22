@@ -71,10 +71,7 @@ public class TcFormMainInstanceServiceImpl implements TcFormMainInstanceService 
             throw new CommonException("表单模型ID为空,无法创建表单实例");
         }
         Date now=new Date();
-        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrToken();
-        if (currentLoginUserBySession==null){
-            throw new CommonException("未登录,无权限操作");
-        }
+        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrTokenNotNull();
         TcFormMainInstance instance=new TcFormMainInstance();
         instance.setId(SnowIdUtil.getSnowId());
         instance.setCode(formInsCode);

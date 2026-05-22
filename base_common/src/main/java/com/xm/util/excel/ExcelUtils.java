@@ -29,7 +29,7 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import javax.swing.*;
 import javax.swing.filechooser.FileSystemView;
 import java.awt.*;
@@ -38,6 +38,7 @@ import java.io.*;
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.*;
@@ -73,14 +74,11 @@ public class ExcelUtils {
         if (cell == null) {
             cell = sheetRow.createCell(column);
         }
-        if (value instanceof String) {
-            String cellStrValue = (String) value;
+        if (value instanceof String cellStrValue) {
             cell.setCellValue(cellStrValue);
-        } else if (value instanceof Integer) {
-            Integer cellIntegerValue = (Integer) value;
+        } else if (value instanceof Integer cellIntegerValue) {
             cell.setCellValue(cellIntegerValue);
-        } else if (value instanceof BigDecimal) {
-            BigDecimal bigDecimal = (BigDecimal) value;
+        } else if (value instanceof BigDecimal bigDecimal) {
             cell.setCellValue(bigDecimal.doubleValue());
         } else if (value instanceof Double) {
             cell.setCellValue((Double) value);
@@ -140,6 +138,26 @@ public class ExcelUtils {
         Font font = workbook.createFont();
         font.setFontHeightInPoints((short) 9);
         font.setFontName("宋体");
+        style.setFont(font);
+        //换行
+        style.setWrapText(true);
+        return style;
+    }
+
+    private static CellStyle createTitleCellStyle(Workbook workbook) {
+        //居中样式
+        CellStyle style = workbook.createCellStyle();
+        BorderStyle defaultBorderStyle = BorderStyle.THIN;
+        style.setAlignment(HorizontalAlignment.CENTER);
+        style.setVerticalAlignment(VerticalAlignment.CENTER);
+        style.setBorderBottom(defaultBorderStyle);
+        style.setBorderTop(defaultBorderStyle);
+        style.setBorderLeft(defaultBorderStyle);
+        style.setBorderRight(defaultBorderStyle);
+        Font font = workbook.createFont();
+        font.setFontHeightInPoints((short) 9);
+        font.setFontName("宋体");
+        font.setBold(true);
         style.setFont(font);
         //换行
         style.setWrapText(true);
@@ -387,7 +405,7 @@ public class ExcelUtils {
             startRow=startRow+1;
         }
         //创建列标题
-        createTitleRecursive(sheet, indexMapping, defaultCellStyle, mappingList, startRow, startColumn, level);
+        createTitleRecursive(sheet, indexMapping, createTitleCellStyle(workbook), mappingList, startRow, startColumn, level);
         //设置列宽
         for (ModelAndTitleExcelMapping mapping : mappingList) {
             Integer width = mapping.getWidth();
@@ -471,8 +489,7 @@ public class ExcelUtils {
         if (value == null) {
             setColumnValue(rowIndex, columnIndex, sheet, " ", defaultCellStyle);
         } else {
-            if (value instanceof Date) {
-                Date date = (Date) value;
+            if (value instanceof Date date) {
                 value = cn.hutool.core.date.DateUtil.format(date, "yyyy-MM-dd HH:mm:ss");
             }
             if (value instanceof LocalDateTime) {
@@ -610,7 +627,7 @@ public class ExcelUtils {
             List<CellRangeAddress> cellRangeAddressList = mergedRegions.stream()
                     .filter(item -> item.getFirstRow() == item.getLastRow())
                     .filter(item -> item.getFirstRow() == finalRow)
-                    .collect(Collectors.toList());
+                    .toList();
             //处理非合并项
             if (row == 0) {
                 Map<Integer, Integer> ignoreCol = cellRangeAddressList
@@ -735,7 +752,7 @@ public class ExcelUtils {
     /**
      * 从excel表格获取数据
      */
-    public static <T> List<T> getDataByExcelFile(InputStream inputStream, Integer sheetIndex, List<ModelAndTitleExcelMapping> mappingList, Class<T> clazz) throws Exception {
+    public static <T> List<T> getDataByExcelFile(InputStream inputStream, Integer sheetIndex, List<ModelAndTitleExcelMapping> mappingList, Class<T> clazz) {
         List<Map<String, Object>> readAll = readExcelData(inputStream, sheetIndex, mappingList);
         List<T> list = new ArrayList<>();
         //读取excel为空则直接返回
@@ -746,7 +763,7 @@ public class ExcelUtils {
             return list;
         }
         for (Map<String, Object> map : readAll) {
-            T newInstance = clazz.newInstance();
+            T newInstance = ReflectUtil.newInstance(clazz);
             Map<String, Object> nestedObjMap = new HashMap<>();
             for (ModelAndTitleExcelMapping mapping : mappingList) {
                 String key = mapping.getKey();
@@ -763,7 +780,7 @@ public class ExcelUtils {
                     }
                     Object parentObj = nestedObjMap.get(parentKey);
                     if (parentObj == null) {
-                        parentObj = parentField.getType().newInstance();
+                        parentObj = ReflectUtil.newInstance(parentField.getType());
                         ReflectUtil.setFieldValue(newInstance, parentKey, parentObj);
                         nestedObjMap.put(parentKey, parentObj);
                     }
@@ -801,7 +818,7 @@ public class ExcelUtils {
                             //创建子对象
                             Object childrenObj = ReflectUtil.getFieldValue(parentObj, childrenKey);
                             if (childrenObj == null) {
-                                childrenObj = childrenField.getType().newInstance();
+                                childrenObj = ReflectUtil.newInstance(childrenField.getType());
                                 ReflectUtil.setFieldValue(parentObj, childrenKey, childrenObj);
                             }
                             parentObj = childrenObj;
@@ -1003,7 +1020,7 @@ public class ExcelUtils {
         OutputStream outputStream = null;
         try {
             response.setContentType("application/vnd.ms-excel");
-            response.setHeader(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + URLEncoder.encode(fileName, "UTF-8") + ".xlsx");
+            response.setHeader(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + URLEncoder.encode(fileName, StandardCharsets.UTF_8) + ".xlsx");
             outputStream = response.getOutputStream();
             workbook.write(outputStream);
             outputStream.flush();
@@ -1106,9 +1123,9 @@ public class ExcelUtils {
         if (sheet == null) {
             throw new CommonException("sheetName不存在");
         }
-        Pattern replacepattern = Pattern.compile("\\$\\{[^}]*\\}");
-        Pattern calculatePattern = Pattern.compile("\\$\\$\\{[^}]*\\}");
-        Pattern imgPattern = Pattern.compile("#IMG\\{[^}]*\\}");
+        Pattern replacepattern = Pattern.compile("\\$\\{[^}]*}");
+        Pattern calculatePattern = Pattern.compile("\\$\\$\\{[^}]*}");
+        Pattern imgPattern = Pattern.compile("#IMG\\{[^}]*}");
         int lastRowNum = sheet.getLastRowNum();
         for (int i = 0; i < lastRowNum; i++) {
             Row row = sheet.getRow(i);
@@ -1309,16 +1326,12 @@ public class ExcelUtils {
                         originStr = originStr.replace(group, "");
                         //再设置值
                         if (value != null) {
-                            if (value instanceof Map<?, ?>) {
-                                Map<?, ?> map = (Map<?, ?>) value;
-                                if (prop != null) {
-                                    Object propValue = map.get(prop);
-                                    if (propValue != null) {
-                                        originStr = propValue.toString();
-                                    }
+                            Map<String, Object> map = BeanUtil.beanToMap(value);
+                            if (prop != null) {
+                                Object propValue = map.get(prop);
+                                if (propValue != null) {
+                                    originStr = propValue.toString();
                                 }
-                            } else {
-                                originStr = value.toString();
                             }
                         }
                         //样式设置

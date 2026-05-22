@@ -59,12 +59,10 @@ public class SimpleProcessRollbackCmd implements Command<RollBackResult>{
         if (CollectionUtil.isNotEmpty(incomingFlows)){
             for (SequenceFlow sequenceFlow:incomingFlows){
                 FlowElement sourceFlowElement = sequenceFlow.getSourceFlowElement();
-                if (sourceFlowElement instanceof ParallelGateway){
-                    ParallelGateway parallelGateway=(ParallelGateway) sourceFlowElement;
+                if (sourceFlowElement instanceof ParallelGateway parallelGateway){
                     recursionTargetBySource(targetFlowNodeList,parallelGateway);
                 }
-                if (sourceFlowElement instanceof ExclusiveGateway){
-                    ExclusiveGateway exclusiveGateway=(ExclusiveGateway) sourceFlowElement;
+                if (sourceFlowElement instanceof ExclusiveGateway exclusiveGateway){
                     recursionTargetBySource(targetFlowNodeList,exclusiveGateway);
                 }
                 if (sourceFlowElement instanceof Task){

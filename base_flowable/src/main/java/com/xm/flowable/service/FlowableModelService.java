@@ -25,7 +25,7 @@ public interface FlowableModelService extends BaseService<TcFlowableModelMapper,
 
     String changeModelEdge(ChangeModel changeModel);
 
-    String reSendApproveMsg(List<ProcessInstanceVo> processInstanceVoList);
+    String reSendApproveMsg(List<String> processIdList);
 
     FlowableModelVo fillModel(TcFlowableModel flowableModel);
 

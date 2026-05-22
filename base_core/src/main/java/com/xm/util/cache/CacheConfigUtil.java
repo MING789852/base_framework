@@ -30,24 +30,16 @@ public class CacheConfigUtil {
             //判断数字是否为空
             if (StrUtil.isNotBlank(numberStr)) {
                 String unit = ttlWithUnit.replaceAll("\\d", "");
-                ChronoUnit chronoUnit;
-                switch (unit) {
-                    case "d":
-                        chronoUnit = ChronoUnit.DAYS;
-                        break;
-                    case "h":
-                        chronoUnit = ChronoUnit.HOURS;
-                        break;
-                    case "m":
-                        chronoUnit = ChronoUnit.MINUTES;
-                        break;
-                    case "s":
-                        chronoUnit = ChronoUnit.SECONDS;
-                        break;
-                    default:
+                ChronoUnit chronoUnit = switch (unit) {
+                    case "d" -> ChronoUnit.DAYS;
+                    case "h" -> ChronoUnit.HOURS;
+                    case "m" -> ChronoUnit.MINUTES;
+                    case "s" -> ChronoUnit.SECONDS;
+                    default -> {
                         unit = "h";
-                        chronoUnit = ChronoUnit.HOURS;
-                }
+                        yield ChronoUnit.HOURS;
+                    }
+                };
                 //数字化为整数
                 BigDecimal bigDecimal=new BigDecimal(numberStr);
                 long ttl = bigDecimal.longValue();

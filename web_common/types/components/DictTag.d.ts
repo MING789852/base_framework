@@ -9,3 +9,5 @@ declare interface DictTag  {
   // 样式
   style?: TagStyle,
 }
+
+declare type DictTagMapping = Record<string,Record<string, 'primary' | 'success' | 'info' | 'warning' | 'danger'| TagStyle>>

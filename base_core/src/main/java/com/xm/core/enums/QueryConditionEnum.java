@@ -16,6 +16,8 @@ public enum QueryConditionEnum {
     LIKE_IN("likeIn","likeIn"),
     //范围查询条件，转化为sql就是0<x and x<2
     RANGE("range","range"),
+    //日期范围查询不做特殊处理
+    BETWEEN_DATE_TIME("betweenDateTime","betweenDateTime"),
     //日期范围查询条件，后端对开始日期和结束日期做了特殊处理，转化为sql就是BETWEEN ? AND ?
     BETWEEN_DATE("betweenDate","betweenDate"),
     //月份范围查询条件，后端对开始日期和结束日期做了特殊处理，转化为sql就是BETWEEN ? AND ?

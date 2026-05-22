@@ -1,9 +1,8 @@
 package com.xm.flowable.domain.dto;
 
 import lombok.Data;
-import lombok.RequiredArgsConstructor;
 
-import javax.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotBlank;
 
 @Data
 public class SimpleFlowUser {

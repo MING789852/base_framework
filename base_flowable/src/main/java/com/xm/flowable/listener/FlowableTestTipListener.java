@@ -1,5 +1,6 @@
 package com.xm.flowable.listener;
 
+import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
 import com.xm.core.enums.MsgActionTypeEnum;
 import com.xm.core.msg.consts.MsgTypeConst;
@@ -10,13 +11,11 @@ import com.xm.flowable.domain.res.FlowableMsgCreate;
 import com.xm.flowable.domain.vo.ProcessInstanceVo;
 import com.xm.flowable.domain.vo.TaskInfoVo;
 import com.xm.flowable.enums.TaskStatusEnum;
+import com.xm.util.id.SnowIdUtil;
 import org.flowable.engine.delegate.DelegateExecution;
 import org.springframework.stereotype.Service;
 
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Service
 public class FlowableTestTipListener implements FlowableTaskListener {
@@ -33,16 +32,16 @@ public class FlowableTestTipListener implements FlowableTaskListener {
 
         //待办消息
         FlowableMsgCreate taskTip=new FlowableMsgCreate();
-        taskTip.setTitle("测试流程审批提醒");
+        Date now=new Date();
+        taskTip.setTitle(DateUtil.formatDate(now) +"测试流程审批提醒");
         Map<String,Object> otherMap=new LinkedHashMap<>();
-        otherMap.put("测试1","测试1");
-        otherMap.put("测试2","测试2");
-        otherMap.put("测试3","测试3");
-        otherMap.put("测试4","测试4");
-        otherMap.put("测试5","测试5");
+        otherMap.put("测试1",Math.random());
+        otherMap.put("测试2",now);
+        otherMap.put("测试3",SnowIdUtil.getSnowId());
+        otherMap.put("测试4",Math.E);
         taskTip.setOtherMap(otherMap);
         taskTip.setJumpUrlParam(jumpUrlParam);
-        taskTip.setMsgTypeList(Collections.singletonList(MsgTypeConst.ddTaskTip));
+        taskTip.setMsgTypeList(Arrays.asList(MsgTypeConst.ddTaskTip,MsgTypeConst.ddOAWorkMsg));
         taskTip.setUserIdList(currentApproveUserIdList);
         return Collections.singletonList(taskTip);
     }

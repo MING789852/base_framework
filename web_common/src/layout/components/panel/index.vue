@@ -4,6 +4,8 @@ import { onClickOutside } from "@vueuse/core";
 import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 import { useDataThemeChange } from "@/layout/hooks/useDataThemeChange";
 import Close from "@iconify-icons/ep/close";
+import { useI18n } from "vue-i18n";
+const { t } = useI18n();
 
 const target = ref(null);
 const show = ref<Boolean>(false);
@@ -51,7 +53,7 @@ onBeforeUnmount(() => {
       <div
         class="project-configuration border-b-[1px] border-solid border-[var(--pure-border-color)]"
       >
-        <h4 class="dark:text-white">项目配置</h4>
+        <h4 class="dark:text-white">{{t('panel.pureSystemSet')}}</h4>
         <span
           v-tippy="{
             content: '关闭配置',
@@ -78,7 +80,7 @@ onBeforeUnmount(() => {
       >
         <el-button
           v-tippy="{
-            content: '清空缓存并返回登录页',
+            content: t('panel.pureClearCacheAndToLogin'),
             placement: 'left-start',
             zIndex: 41000
           }"
@@ -87,7 +89,7 @@ onBeforeUnmount(() => {
           bg
           @click="onReset"
         >
-          清空缓存
+          {{t('panel.pureClearCache')}}
         </el-button>
       </div>
     </div>

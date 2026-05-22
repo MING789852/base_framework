@@ -16,11 +16,12 @@
     <result column="update_user" jdbcType="VARCHAR" property="updateUser" />
     <result column="update_date" jdbcType="DATE" property="updateDate" />
     <result column="md5" jdbcType="VARCHAR" property="md5" />
+    <result column="permission" jdbcType="VARCHAR" property="permission" />
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
     id, `status`, original_file_name, file_name, ext_name, file_size, `path`, create_user, 
-    create_date, update_user, update_date, md5
+    create_date, update_user, update_date, md5, permission
   </sql>
 
 </mapper>

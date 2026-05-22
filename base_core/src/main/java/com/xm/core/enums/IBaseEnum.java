@@ -3,7 +3,6 @@ package com.xm.core.enums;
 import cn.hutool.core.util.ObjectUtil;
 
 import java.util.EnumSet;
-import java.util.Objects;
 
 public interface IBaseEnum<T>{
     T getValue();

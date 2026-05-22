@@ -64,6 +64,14 @@ public class MappingUserConfigServiceImpl implements MappingUserConfigService {
         return "操作成功";
     }
 
+
+    @Override
+    @CacheEvict(value = MappingUserConfigConst.cacheConfigKey,allEntries = true)
+    public String reBuildConfig(String configKey) {
+        ConfigUtil.deleteConfig(MappingUserConfigConst.configGroupName,configKey);
+        return "操作成功";
+    }
+
     @Override
     public Map<String, List<TcUser>> getConfigMap(String configKey, List<String> nameList) {
         MappingUserConfigService beanByClass = SpringBeanUtil.getBeanByClass(MappingUserConfigService.class);

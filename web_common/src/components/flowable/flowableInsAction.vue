@@ -196,6 +196,13 @@ let variableChangeFn:()=>void
 const variableChange = ()=>{
   variableChangeFn?.()
 }
+
+
+const reSendApproveMsg = () => {
+  common.handleRequestApi(flowableApi.reSendApproveMsg([prop.processId])).then(()=>{
+    message('操作成功', {type: 'success'})
+  })
+}
 </script>
 
 <template>
@@ -213,6 +220,7 @@ const variableChange = ()=>{
 
           <el-button  type="primary" size="small" @click="()=>processVariable()">流程变量</el-button>
           <el-button  type="primary" size="small" @click="()=>taskVariable()">任务变量</el-button>
+          <el-button  type="primary" size="small" @click="reSendApproveMsg">重发审批提醒</el-button>
         </div>
       </template>
       <template #default>

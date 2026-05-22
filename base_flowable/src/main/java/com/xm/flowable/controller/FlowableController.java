@@ -35,7 +35,7 @@ public class FlowableController {
             throw new CommonException("id不存在，无法查看");
         }
         String base64 = flowableService.viewProcessImageBase64(processId);
-        List<TaskInfoVo> taskInfoVos = flowableService.processAllTask(processId);
+        List<TaskInfoVo> taskInfoVos = flowableService.getProcessAllTask(processId);
 
         ProcessView processView=new ProcessView();
         processView.setBase64(base64);
@@ -118,8 +118,8 @@ public class FlowableController {
     }
 
     @PostMapping("reSendApproveMsg")
-    public Result<String> reSendApproveMsg(@RequestBody List<ProcessInstanceVo> processInstanceVoList){
-        return Result.successForData(flowableModelService.reSendApproveMsg(processInstanceVoList));
+    public Result<String> reSendApproveMsg(@RequestBody List<String> processIdList){
+        return Result.successForData(flowableModelService.reSendApproveMsg(processIdList));
     }
 
     @GetMapping("getProcessVariableList")
@@ -150,5 +150,10 @@ public class FlowableController {
     @PostMapping("deleteTaskVariable")
     public Result<String> deleteTaskVariable(String processInstanceId,String taskId,@RequestBody VariableData variableData){
         return Result.successForData(flowableService.deleteTaskVariable(processInstanceId,taskId,variableData));
+    }
+
+    @PostMapping("getProcessIdByBusiness")
+    public Result<String> getProcessIdByBusiness(String businessType, String businessKey){
+        return Result.successForData(flowableService.getProcessIdByBusiness(businessType,businessKey));
     }
 }

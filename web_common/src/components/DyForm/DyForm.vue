@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import {onMounted, ref, watch} from "vue";
+import {onMounted, watch} from "vue";
 import DyFormColumnTypeEnum from "@/enums/DyFormColumnTypeEnum";
-import {TreeOptionProps} from "element-plus/es/components/tree/src/tree.type";
 import common from "@/utils/common";
 import dictApi from "@/api/dictApi";
 import {isNullOrUnDef} from "@pureadmin/utils";
@@ -10,6 +9,7 @@ import DyFile from "@/components/DyForm/DyFile.vue";
 import DyImage from "@/components/DyForm/DyImage.vue";
 import DyMultiSelect from "@/components/DyForm/DyMultiSelect.vue";
 import FormFnClass from "@/class/FormFnClass";
+import EditTreeSelect from "@/components/EditTreeSelect/EditTreeSelect.vue";
 
 defineSlots<{
   formItem(props: { item: DyFormColumn, index:number}): any
@@ -63,12 +63,6 @@ onMounted(()=>{
 watch(dictQueryType, (newDateRange, oldDateRange) => {
   refreshDict()
 })
-const defaultProps = ref<TreeOptionProps>({
-  children: 'children',
-  label: 'label',
-  isLeaf: 'isLeaf'
-})
-const filterNodeMethod = (value, data) => data.label.includes(value)
 
 const formItemShow = (item:DyFormColumn) => {
   if (isNullOrUnDef(props.formItemShowMapping)){
@@ -101,6 +95,13 @@ const displayDate = (row:any,prop:string,format:string)=>{
   }
   return common.formatDate(new Date(temp), format)
 }
+
+const getPlaceholder = (item:DyFormColumn) => {
+  if (isNullOrUnDef(item.placeholder)){
+    return item.label
+  }
+  return item.placeholder
+}
 </script>
 
 <template>
@@ -111,7 +112,7 @@ const displayDate = (row:any,prop:string,format:string)=>{
       </el-form-item>
       <el-form-item v-show="formItemShow(item)" v-if="item.type === DyFormColumnTypeEnum.INPUT" :required="item.required" :label="item.label">
         <template v-if="!disableEditFn()">
-          <el-input v-model="formData[item.prop]" :placeholder="isNullOrUnDef(item.placeholder)?'':item.placeholder"/>
+          <el-input v-model="formData[item.prop]" :placeholder="getPlaceholder(item)"/>
         </template>
         <template v-else>
           {{formData[item.prop]}}
@@ -120,7 +121,7 @@ const displayDate = (row:any,prop:string,format:string)=>{
       <el-form-item v-show="formItemShow(item)" v-if="item.type === DyFormColumnTypeEnum.INPUT_AREA" :required="item.required"
                     :label="item.label">
         <template v-if="!disableEditFn()">
-          <el-input v-model="formData[item.prop]" type="textarea" :autosize="{ minRows: 3}" :placeholder="isNullOrUnDef(item.placeholder)?'':item.placeholder"/>
+          <el-input v-model="formData[item.prop]" type="textarea" :autosize="{ minRows: 3}" :placeholder="getPlaceholder(item)"/>
         </template>
         <template v-else>
           {{formData[item.prop]}}
@@ -132,7 +133,7 @@ const displayDate = (row:any,prop:string,format:string)=>{
           <el-date-picker
               style="width: 100%"
               v-model="formData[item.prop]"
-              :placeholder="isNullOrUnDef(item.placeholder)?'':item.placeholder"
+              :placeholder="getPlaceholder(item)"
               type="month"
               value-format="YYYY-MM-DD HH:mm:ss"
           />
@@ -147,7 +148,7 @@ const displayDate = (row:any,prop:string,format:string)=>{
           <el-date-picker
               style="width: 100%"
               v-model="formData[item.prop]"
-              :placeholder="isNullOrUnDef(item.placeholder)?'':item.placeholder"
+              :placeholder="getPlaceholder(item)"
               type="date"
               value-format="YYYY-MM-DD HH:mm:ss"
           />
@@ -162,7 +163,7 @@ const displayDate = (row:any,prop:string,format:string)=>{
           <el-date-picker
               style="width: 100%"
               v-model="formData[item.prop]"
-              :placeholder="isNullOrUnDef(item.placeholder)?'':item.placeholder"
+              :placeholder="getPlaceholder(item)"
               type="daterange"
               range-separator="To"
               start-placeholder="Start date"
@@ -179,14 +180,14 @@ const displayDate = (row:any,prop:string,format:string)=>{
         <el-date-picker
             style="width: 100%"
             v-model="formData[item.prop]"
-            :placeholder="isNullOrUnDef(item.placeholder)?'':item.placeholder"
+            :placeholder="getPlaceholder(item)"
             type="datetime"
             value-format="YYYY-MM-DD HH:mm:ss"
         />
       </el-form-item>
       <el-form-item v-show="formItemShow(item)" v-if="item.type === DyFormColumnTypeEnum.COMMON_SELECT" :required="item.required"
                     :label="item.label">
-        <el-select v-model="formData[item.prop]" :placeholder="isNullOrUnDef(item.placeholder)?'':item.placeholder"  filterable>
+        <el-select v-model="formData[item.prop]" :placeholder="getPlaceholder(item)"  filterable>
           <el-option
               v-for="(value,key) in dictMapping[item.prop]"
               :key="key"
@@ -213,19 +214,11 @@ const displayDate = (row:any,prop:string,format:string)=>{
       </el-form-item>
       <el-form-item v-show="formItemShow(item)" v-if="item.type === DyFormColumnTypeEnum.TREE_SELECT" :required="item.required"
                     :label="item.label">
-        <el-tree-select
+        <EditTreeSelect
             v-model="formData[item.prop]"
-            :placeholder="isNullOrUnDef(item.placeholder)?'':item.placeholder"
-            :props="defaultProps"
-            :filter-node-method="filterNodeMethod"
-            filterable
-            :multiple="false"
-            :highlight-current="true"
-            :data="dictMapping[item.prop]"
-            node-key="value"
-            :check-strictly="true"
-            show-checkbox
-        />
+            :placeholder="getPlaceholder(item)"
+            :dict="dictMapping[item.prop]"
+            :multiple="true"/>
       </el-form-item>
       <slot  name="formItem" :item="item" :index="index"/>
     </template>

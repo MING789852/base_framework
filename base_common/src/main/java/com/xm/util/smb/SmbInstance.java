@@ -1,6 +1,7 @@
 package com.xm.util.smb;
 
 
+import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.StrUtil;
 import com.hierynomus.msdtyp.AccessMask;
@@ -20,7 +21,6 @@ import com.xm.util.file.FileValidUtil;
 import lombok.ToString;
 import lombok.extern.slf4j.Slf4j;
 
-import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Path;
@@ -33,7 +33,7 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @ToString
-public class SmbInstance {
+public class SmbInstance implements AutoCloseable{
     private final String host;
     private final String username;
     private final String password;
@@ -50,15 +50,6 @@ public class SmbInstance {
         this.password = password;
         this.client = new SMBClient();
         this.ac = new AuthenticationContext(this.username, this.password.toCharArray(), null);
-    }
-
-    @Override
-    protected void finalize() throws Throwable {
-        super.finalize();
-        if (this.connection!=null){
-            this.connection.close();
-        }
-        this.client.close();
     }
 
     private void login(){
@@ -78,15 +69,28 @@ public class SmbInstance {
         }
     }
 
+    public void deleteDir(String shareName,String remoteUrl, boolean recursive){
+        login();
+        try (DiskShare share = (DiskShare) session.connectShare(shareName)) {
+            if (share.folderExists(remoteUrl)){
+                share.rmdir(remoteUrl, recursive);
+            }
+        }catch (Exception e){
+            String msg= StrUtil.format("SMB删除文件夹失败->{}",remoteUrl);
+            log.error(msg,e);
+            throw new CommonException(msg);
+        }finally {
+            log.info("SMB删除文件夹成功->{}",remoteUrl);
+        }
+    }
 
-    public boolean delete(String shareName,String remoteUrl,String fileName){
+    public void deleteFile(String shareName,String remoteUrl,String fileName){
         login();
         String filePath=remoteUrl+fileName;
         try (DiskShare share = (DiskShare) session.connectShare(shareName)) {
             if (share.fileExists(filePath)){
                 share.rm(filePath);
             }
-            return true;
         }catch (Exception e){
             String msg= StrUtil.format("SMB删除文件失败->{}",filePath);
             log.error(msg,e);
@@ -175,9 +179,16 @@ public class SmbInstance {
         upload(shareName,dirPathList,fileName,data);
     }
 
+    public static String getFilePathByList(List<String> dirPathList){
+        if (CollectionUtil.isEmpty(dirPathList)){
+            throw new CommonException("请选择上传目录");
+        }
+        return StrUtil.join("/",dirPathList);
+    }
+
     public void upload(String shareName,List<String> dirPathList,String fileName,byte[] data) {
         login();
-        String dirPath= StrUtil.join("/",dirPathList);
+        String dirPath= getFilePathByList(dirPathList);
         String filePath=dirPath+"/"+fileName;
         try (DiskShare share = (DiskShare) session.connectShare(shareName)) {
             String vfilepath = "";
@@ -232,5 +243,13 @@ public class SmbInstance {
             log.error(msg,e);
             throw new CommonException(msg);
         }
+    }
+
+    @Override
+    public void close() throws Exception {
+        if (this.connection!=null){
+            this.connection.close();
+        }
+        this.client.close();
     }
 }

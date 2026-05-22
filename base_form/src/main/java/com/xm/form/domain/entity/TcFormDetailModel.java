@@ -1,14 +1,19 @@
 package com.xm.form.domain.entity;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Date;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotNull;
-import javax.validation.constraints.Size;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import lombok.Data;
+import lombok.ToString;
 
 /**
  * 表单详情模型
  */
+@Data
+@ToString
 public class TcFormDetailModel implements Serializable {
     /**
      * 主键
@@ -109,159 +114,6 @@ public class TcFormDetailModel implements Serializable {
     @Size(max = 50, message = "更新人员最大长度要小于 50")
     private String updateUser;
 
+    @Serial
     private static final long serialVersionUID = 1L;
-
-    public String getId() {
-        return id;
-    }
-
-    public void setId(String id) {
-        this.id = id == null ? null : id.trim();
-    }
-
-    public String getFormMainModelId() {
-        return formMainModelId;
-    }
-
-    public void setFormMainModelId(String formMainModelId) {
-        this.formMainModelId = formMainModelId == null ? null : formMainModelId.trim();
-    }
-
-    public String getFieldCode() {
-        return fieldCode;
-    }
-
-    public void setFieldCode(String fieldCode) {
-        this.fieldCode = fieldCode == null ? null : fieldCode.trim();
-    }
-
-    public String getFieldName() {
-        return fieldName;
-    }
-
-    public void setFieldName(String fieldName) {
-        this.fieldName = fieldName == null ? null : fieldName.trim();
-    }
-
-    public String getFieldType() {
-        return fieldType;
-    }
-
-    public void setFieldType(String fieldType) {
-        this.fieldType = fieldType == null ? null : fieldType.trim();
-    }
-
-    public String getOther1() {
-        return other1;
-    }
-
-    public void setOther1(String other1) {
-        this.other1 = other1 == null ? null : other1.trim();
-    }
-
-    public String getOther2() {
-        return other2;
-    }
-
-    public void setOther2(String other2) {
-        this.other2 = other2 == null ? null : other2.trim();
-    }
-
-    public String getOther3() {
-        return other3;
-    }
-
-    public void setOther3(String other3) {
-        this.other3 = other3 == null ? null : other3.trim();
-    }
-
-    public Integer getSequence() {
-        return sequence;
-    }
-
-    public void setSequence(Integer sequence) {
-        this.sequence = sequence;
-    }
-
-    public String getPlaceholder() {
-        return placeholder;
-    }
-
-    public void setPlaceholder(String placeholder) {
-        this.placeholder = placeholder == null ? null : placeholder.trim();
-    }
-
-    public Boolean getRequired() {
-        return required;
-    }
-
-    public void setRequired(Boolean required) {
-        this.required = required;
-    }
-
-    public Boolean getJudgeShow() {
-        return judgeShow;
-    }
-
-    public void setJudgeShow(Boolean judgeShow) {
-        this.judgeShow = judgeShow;
-    }
-
-    public Date getCreateDate() {
-        return createDate;
-    }
-
-    public void setCreateDate(Date createDate) {
-        this.createDate = createDate;
-    }
-
-    public String getCreateUser() {
-        return createUser;
-    }
-
-    public void setCreateUser(String createUser) {
-        this.createUser = createUser == null ? null : createUser.trim();
-    }
-
-    public Date getUpdateDate() {
-        return updateDate;
-    }
-
-    public void setUpdateDate(Date updateDate) {
-        this.updateDate = updateDate;
-    }
-
-    public String getUpdateUser() {
-        return updateUser;
-    }
-
-    public void setUpdateUser(String updateUser) {
-        this.updateUser = updateUser == null ? null : updateUser.trim();
-    }
-
-    @Override
-    public String toString() {
-        StringBuilder sb = new StringBuilder();
-        sb.append(getClass().getSimpleName());
-        sb.append(" [");
-        sb.append("Hash = ").append(hashCode());
-        sb.append(", id=").append(id);
-        sb.append(", formMainModelId=").append(formMainModelId);
-        sb.append(", fieldCode=").append(fieldCode);
-        sb.append(", fieldName=").append(fieldName);
-        sb.append(", fieldType=").append(fieldType);
-        sb.append(", other1=").append(other1);
-        sb.append(", other2=").append(other2);
-        sb.append(", other3=").append(other3);
-        sb.append(", sequence=").append(sequence);
-        sb.append(", placeholder=").append(placeholder);
-        sb.append(", required=").append(required);
-        sb.append(", judgeShow=").append(judgeShow);
-        sb.append(", createDate=").append(createDate);
-        sb.append(", createUser=").append(createUser);
-        sb.append(", updateDate=").append(updateDate);
-        sb.append(", updateUser=").append(updateUser);
-        sb.append("]");
-        return sb.toString();
-    }
 }

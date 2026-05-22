@@ -62,10 +62,10 @@ public class CaffeineCacheConfig {
         // 如果使用的是弱引用键或值（通过.weakKeys()或.weakValues()），即使设置了不过期，这些引用仍然可以因为垃圾回收而被清除。确保使用场景不需要这些弱引用特性。
         // 配置缓存及其过期时间
         cacheManager.setCaffeine(Caffeine.newBuilder()
-                .expireAfter(new Expiry<Object,Object>() {
+                .expireAfter(new Expiry<>() {
                     //在KV被创建时触发
                     @Override
-                    public long expireAfterCreate(@NonNull Object key,@NonNull Object value, long currentTime) {
+                    public long expireAfterCreate(@NonNull Object key, @NonNull Object value, long currentTime) {
                         return getMaxInterval(key);
                     }
 

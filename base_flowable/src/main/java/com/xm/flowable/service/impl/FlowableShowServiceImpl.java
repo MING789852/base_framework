@@ -1,8 +1,11 @@
 package com.xm.flowable.service.impl;
 
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.exceptions.ExceptionUtil;
 import cn.hutool.core.util.StrUtil;
+import com.baomidou.dynamic.datasource.annotation.DSTransactional;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.xm.advice.exception.exception.CommonException;
 import com.xm.auth.domain.entity.TcUser;
 import com.xm.flowable.domain.params.FlowableMeta;
 import com.xm.flowable.domain.query.FlowableShowDataQuery;
@@ -33,7 +36,6 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -57,7 +59,7 @@ public class FlowableShowServiceImpl implements FlowableShowService {
         Map<String, FlowableTaskListener> beanMapOfType = SpringBeanUtil.getBeanMapOfType(FlowableTaskListener.class);
         List<FlowableMeta> metaList=new ArrayList<>();
         if (CollectionUtil.isNotEmpty(beanMapOfType)) {
-            metaList=beanMapOfType.values().stream().flatMap(item->item.getMeta().stream()).collect(Collectors.toList());
+            metaList=beanMapOfType.values().stream().flatMap(item->item.getMeta().stream()).toList();
         }
 
         Integer finish = query.getFinish();
@@ -166,7 +168,7 @@ public class FlowableShowServiceImpl implements FlowableShowService {
         Map<String, FlowableTaskListener> beanMapOfType = SpringBeanUtil.getBeanMapOfType(FlowableTaskListener.class);
         List<FlowableMeta> metaList=new ArrayList<>();
         if (CollectionUtil.isNotEmpty(beanMapOfType)) {
-            metaList=beanMapOfType.values().stream().flatMap(item->item.getMeta().stream()).collect(Collectors.toList());
+            metaList=beanMapOfType.values().stream().flatMap(item->item.getMeta().stream()).toList();
         }
         Map<String,String> businessTypeMap=metaList.stream().
                 collect(Collectors.toMap(FlowableMeta::getBusinessType, FlowableMeta::getFlowableName, (key1, key2) -> key1));
@@ -204,7 +206,7 @@ public class FlowableShowServiceImpl implements FlowableShowService {
         Map<String, FlowableTaskListener> beanMapOfType = SpringBeanUtil.getBeanMapOfType(FlowableTaskListener.class);
         List<FlowableMeta> metaList=new ArrayList<>();
         if (CollectionUtil.isNotEmpty(beanMapOfType)) {
-            metaList=beanMapOfType.values().stream().flatMap(item->item.getMeta().stream()).collect(Collectors.toList());
+            metaList=beanMapOfType.values().stream().flatMap(item->item.getMeta().stream()).toList();
         }
         Map<String,String> businessTypeMap=metaList.stream().
                 collect(Collectors.toMap(FlowableMeta::getBusinessType, FlowableMeta::getFlowableName, (key1, key2) -> key1));
@@ -228,5 +230,30 @@ public class FlowableShowServiceImpl implements FlowableShowService {
         }
 
         return todoItemVoList;
+    }
+
+    @Override
+    @DSTransactional(rollbackFor = Exception.class)
+    public void reNew(List<FlowableShowDataVo> list) {
+        if (CollectionUtil.isEmpty(list)){
+            throw new CommonException("数据为空，无法操作");
+        }
+        try {
+            for (FlowableShowDataVo item : list) {
+                ProcessInstanceVo processInstanceVo = item.getInstance();
+                if (processInstanceVo != null) {
+                    Map<String, Object> processVariables = processInstanceVo.getProcessVariables();
+                    String listenerClassName = FlowableUtil.getMapVariable(processVariables, ProcessVariableNameEnum.listener.name());
+                    if (StrUtil.isNotBlank(listenerClassName)) {
+                        FlowableTaskListener beanByClass = (FlowableTaskListener) SpringBeanUtil.getBeanByClass(Class.forName(listenerClassName));
+                        beanByClass.reNew(processInstanceVo);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            String msg = StrUtil.format("执行重构流程失败->{}", ExceptionUtil.stacktraceToString(e));
+            log.info(msg);
+            throw new CommonException(msg);
+        }
     }
 }

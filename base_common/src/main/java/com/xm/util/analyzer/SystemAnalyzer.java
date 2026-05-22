@@ -174,9 +174,7 @@ public final class SystemAnalyzer {
             // 内存池信息（懒加载实现）
             try {
                 report.append("\n--- 内存池详情 ---\n");
-                getMemoryPoolInfo().forEach((name, usage) -> {
-                    report.append(String.format("%s: %s\n", name, usage));
-                });
+                getMemoryPoolInfo().forEach((name, usage) -> report.append(String.format("%s: %s\n", name, usage)));
             } catch (Exception e) {
                 report.append("内存池信息获取失败: ").append(e.getMessage()).append("\n");
             }

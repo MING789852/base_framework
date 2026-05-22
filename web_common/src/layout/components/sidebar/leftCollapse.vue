@@ -44,7 +44,7 @@ const toggleClick = () => {
   <div class="collapse-container">
     <IconifyIconOffline
       v-tippy="{
-        content: props.isActive ? '点击折叠' : '点击展开',
+        content: props.isActive ? $t('buttons.pureClickCollapse') : $t('buttons.pureClickExpand'),
         theme: tooltipEffect,
         hideOnClick: 'toggle',
         placement: 'right'

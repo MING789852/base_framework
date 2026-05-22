@@ -127,21 +127,14 @@ public class MinioTemplate {
             return contentType;
         }
         String suffix= FileUtil.getSuffix(fileName);
-        if(suffix.equals("jpg") || suffix.equals("JPG")){
-            contentType="image/jpg";
-        }
-        else if(suffix.equals("png") || suffix.equals("PNG")){
-            contentType="image/png";
-        }
-        else if(suffix.equals("jpeg") || suffix.equals("JPEG")){
-            contentType="image/jpeg";
-        }
-        else if(suffix.equals("svg") || suffix.equals("SVG")){
-            contentType="image/svg";
-        }
-        else if(suffix.equals("gif") || suffix.equals("GIF")){
-            contentType="image/gif";
-        }
+        contentType = switch (suffix) {
+            case "jpg", "JPG" -> "image/jpg";
+            case "png", "PNG" -> "image/png";
+            case "jpeg", "JPEG" -> "image/jpeg";
+            case "svg", "SVG" -> "image/svg";
+            case "gif", "GIF" -> "image/gif";
+            default -> contentType;
+        };
         return contentType;
     }
 

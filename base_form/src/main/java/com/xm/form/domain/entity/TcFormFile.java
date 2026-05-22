@@ -1,13 +1,18 @@
 package com.xm.form.domain.entity;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Date;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.Size;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.Data;
+import lombok.ToString;
 
 /**
  * 单据附件
  */
+@Data
+@ToString
 public class TcFormFile implements Serializable {
     /**
      * 主键
@@ -85,123 +90,6 @@ public class TcFormFile implements Serializable {
     @Size(max = 50, message = "创建人员id最大长度要小于 50")
     private String createUserId;
 
+    @Serial
     private static final long serialVersionUID = 1L;
-
-    public String getId() {
-        return id;
-    }
-
-    public void setId(String id) {
-        this.id = id == null ? null : id.trim();
-    }
-
-    public String getRefId() {
-        return refId;
-    }
-
-    public void setRefId(String refId) {
-        this.refId = refId == null ? null : refId.trim();
-    }
-
-    public String getRefType() {
-        return refType;
-    }
-
-    public void setRefType(String refType) {
-        this.refType = refType == null ? null : refType.trim();
-    }
-
-    public String getRefField() {
-        return refField;
-    }
-
-    public void setRefField(String refField) {
-        this.refField = refField == null ? null : refField.trim();
-    }
-
-    public Integer getSequence() {
-        return sequence;
-    }
-
-    public void setSequence(Integer sequence) {
-        this.sequence = sequence;
-    }
-
-    public String getFileId() {
-        return fileId;
-    }
-
-    public void setFileId(String fileId) {
-        this.fileId = fileId == null ? null : fileId.trim();
-    }
-
-    public String getFileName() {
-        return fileName;
-    }
-
-    public void setFileName(String fileName) {
-        this.fileName = fileName == null ? null : fileName.trim();
-    }
-
-    public String getFileType() {
-        return fileType;
-    }
-
-    public void setFileType(String fileType) {
-        this.fileType = fileType == null ? null : fileType.trim();
-    }
-
-    public Long getFileSize() {
-        return fileSize;
-    }
-
-    public void setFileSize(Long fileSize) {
-        this.fileSize = fileSize;
-    }
-
-    public Date getCreateDate() {
-        return createDate;
-    }
-
-    public void setCreateDate(Date createDate) {
-        this.createDate = createDate;
-    }
-
-    public String getCreateUser() {
-        return createUser;
-    }
-
-    public void setCreateUser(String createUser) {
-        this.createUser = createUser == null ? null : createUser.trim();
-    }
-
-    public String getCreateUserId() {
-        return createUserId;
-    }
-
-    public void setCreateUserId(String createUserId) {
-        this.createUserId = createUserId == null ? null : createUserId.trim();
-    }
-
-    @Override
-    public String toString() {
-        StringBuilder sb = new StringBuilder();
-        sb.append(getClass().getSimpleName());
-        sb.append(" [");
-        sb.append("Hash = ").append(hashCode());
-        sb.append(", id=").append(id);
-        sb.append(", refId=").append(refId);
-        sb.append(", refType=").append(refType);
-        sb.append(", refField=").append(refField);
-        sb.append(", sequence=").append(sequence);
-        sb.append(", fileId=").append(fileId);
-        sb.append(", fileName=").append(fileName);
-        sb.append(", fileType=").append(fileType);
-        sb.append(", fileSize=").append(fileSize);
-        sb.append(", createDate=").append(createDate);
-        sb.append(", createUser=").append(createUser);
-        sb.append(", createUserId=").append(createUserId);
-        sb.append("]");
-        return sb.toString();
-    }
 }

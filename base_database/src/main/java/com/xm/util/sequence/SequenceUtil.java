@@ -15,10 +15,6 @@ public class SequenceUtil {
 
     /**
      * 获取前缀 + yyyyMMdd + 序号位数
-     * @param preCode
-     * @param code
-     * @param seqLength 序号长度
-     * @return
      */
     public static String getPreDateSequence(String preCode,String code,int seqLength){
         Long sequenceNo=getSequenceNo(code);

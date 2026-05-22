@@ -6,6 +6,7 @@ import com.xm.advice.exception.exception.CommonException;
 import com.xm.core.rabbitmq.*;
 import com.xm.util.id.SnowIdUtil;
 import com.xm.util.lock.LockUtil;
+import com.xm.util.rabbitmq.RabbitMqRegister;
 import com.xm.util.retry.RetryUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,53 +15,82 @@ import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitAdmin;
 import org.springframework.amqp.rabbit.listener.SimpleMessageListenerContainer;
-import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.retry.support.RetryTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Properties;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * RabbitMQ 动态监听服务实现
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class RabbitMqServiceImpl implements RabbitMqService {
 
     private final RabbitAdmin rabbitAdmin;
-
     private final ConnectionFactory connectionFactory;
 
+    private final Map<String, MessageListenerContainerResult> listenerContainerMap = new ConcurrentHashMap<>();
 
-    private final Map<String, MessageListenerContainerResult> listenerContainerMap=new ConcurrentHashMap<>();
+    /**
+     * 内部方法：安全声明队列（防止 PRECONDITION_FAILED 错误）
+     */
+    private Queue safeDeclareQueue(String queueName, Map<String, Object> arguments) {
+        // 1. 先检查远程属性
+        Properties props = rabbitAdmin.getQueueProperties(queueName);
+        Queue queue = new Queue(queueName, true, false, false, arguments);
+
+        if (props == null) {
+            // 2. 不存在才创建
+            rabbitAdmin.declareQueue(queue);
+            log.info("【消息队列】创建新队列成功: {}", queueName);
+        } else {
+            // 3. 已存在则跳过，避免参数不一致导致报错
+            log.debug("【消息队列】队列 {} 已存在，跳过声明以确保幂等", queueName);
+        }
+        return queue;
+    }
+
+    /**
+     * 内部方法：安全声明交换机
+     */
+    private DirectExchange safeDeclareExchange(String exchangeName) {
+        DirectExchange exchange = new DirectExchange(exchangeName, true, false);
+        rabbitAdmin.declareExchange(exchange); // Exchange 声明在 RabbitMQ 协议中天然幂等
+        return exchange;
+    }
 
     @Override
-    public void deleteDirectListener(String queueName, String exchangeName, String routingKey) {
-        String key= StrUtil.format("addDirectListener:{}#{}#{}",exchangeName,queueName,routingKey);
-        LockUtil.lock(key, ()->{
+    public void deleteListener(String queueName, String exchangeName, String routingKey) {
+        String key = StrUtil.format("addDirectListener:{}#{}#{}", exchangeName, queueName, routingKey);
+        LockUtil.lock(key, () -> {
             MessageListenerContainerResult result = listenerContainerMap.get(key);
-            if (result!=null){
-                result.getHandler().stop();
-                result.getDeadLetterHandler().stop();
+            if (result != null) {
+                // 高可用：必须调用 destroy() 彻底释放 160 核服务器的线程与内存资源
+                if (result.getHandler() != null) {
+                    result.getHandler().stop();
+                    result.getHandler().destroy();
+                }
+                if (result.getDeadLetterHandler() != null) {
+                    result.getDeadLetterHandler().stop();
+                    result.getDeadLetterHandler().destroy();
+                }
 
-                Exchange exchange = result.getExchange();
-                Queue queue = result.getQueue();
-                Binding binding = result.getBinding();
+                // 清理 RabbitMQ 物理资源
+                rabbitAdmin.deleteQueue(result.getQueue().getName());
+                rabbitAdmin.deleteExchange(result.getExchange().getName());
+                rabbitAdmin.removeBinding(result.getBinding());
 
-                rabbitAdmin.deleteQueue(queue.getName());
-                rabbitAdmin.deleteExchange(exchange.getName());
-                rabbitAdmin.removeBinding(binding);
-
-                Queue xDeadLetterQueue = result.getXDeadLetterQueue();
-                Exchange xDeadLetterExchange = result.getXDeadLetterExchange();
-                Binding xxDeadLetterBinding = result.getXxDeadLetterBinding();
-
-                rabbitAdmin.deleteQueue(xDeadLetterQueue.getName());
-                rabbitAdmin.deleteExchange(xDeadLetterExchange.getName());
-                rabbitAdmin.removeBinding(xxDeadLetterBinding);
+                rabbitAdmin.deleteQueue(result.getXDeadLetterQueue().getName());
+                rabbitAdmin.deleteExchange(result.getXDeadLetterExchange().getName());
+                rabbitAdmin.removeBinding(result.getXxDeadLetterBinding());
 
                 listenerContainerMap.remove(key);
+                log.info("【注销消息队列】成功，Key: {}", key);
             }
             return null;
         }, (e) -> {
@@ -69,120 +99,58 @@ public class RabbitMqServiceImpl implements RabbitMqService {
     }
 
     @Override
-    public void addDirectListener(String queueName, String exchangeName, String routingKey, RabbitMqActionListener listener, RabbitMqParams params) {
-        if (params==null){
-            throw new CommonException("params不能为空");
-        }
-        String key= StrUtil.format("addDirectListener:{}#{}#{}",exchangeName,queueName,routingKey);
-        LockUtil.lock(key, ()->{
+    public void addListener(RabbitMqRegister register) {
+        RabbitMqParams params = register.getParams();
+        String exchangeName = register.getExchangeName();
+        String queueName = register.getQueueName();
+        String routingKey = register.getRoutingKey();
+        RabbitMqActionListener listener = register.getListener();
+        if (params == null) throw new CommonException("params不能为空");
+
+        String key = StrUtil.format("addDirectListener:{}#{}#{}", exchangeName, queueName, routingKey);
+        LockUtil.lock(key, () -> {
             MessageListenerContainerResult result = listenerContainerMap.get(key);
-            if (result==null){
-                String xDeadLetterExchangeName="xDeadLetter_"+exchangeName;
-                String xDeadLetterQueueName="xDeadLetter_"+queueName;
-                String xDeadLetterRoutingKey="xDeadLetter_"+routingKey;
-                Queue xDeadLetterQueue = new Queue(xDeadLetterQueueName, true, false, false);
-                DirectExchange xDeadLetterExchange = new DirectExchange(xDeadLetterExchangeName,true,false);
-                Binding xxDeadLetterBinding = BindingBuilder.bind(xDeadLetterQueue).to(xDeadLetterExchange).with(xDeadLetterRoutingKey);
-                try {
-                    rabbitAdmin.declareQueue(xDeadLetterQueue);
-                }catch (Exception e){
-                    log.error("【消息队列】queue->{}已存在",xDeadLetterQueue);
-                }
-                try {
-                    rabbitAdmin.declareExchange(xDeadLetterExchange);
-                }catch (Exception e){
-                    log.error("【消息队列】exchange->{}已存在",xDeadLetterExchange);
-                }
-                try {
-                    rabbitAdmin.declareBinding(xxDeadLetterBinding);
-                }catch (Exception e){
-                    log.error("【消息队列】binding routingKey->{}已存在",xxDeadLetterBinding);
-                }
+            if (result == null) {
+                // --- 1. 死信资源安全声明 ---
+                String xExName = "xDeadLetter_" + exchangeName;
+                String xQueueName = "xDeadLetter_" + queueName;
+                String xRoutingKey = "xDeadLetter_" + routingKey;
 
-                Map<String, Object> arguments=new HashMap<>();
-                arguments.put("x-dead-letter-exchange", xDeadLetterExchangeName);
-                arguments.put("x-dead-letter-routing-key", xDeadLetterRoutingKey);
-                Queue queue = new Queue(queueName, true, false, false,arguments);
-                DirectExchange exchange = new DirectExchange(exchangeName, true, false);
+                Queue xQueue = safeDeclareQueue(xQueueName, null);
+                DirectExchange xExchange = safeDeclareExchange(xExName);
+                Binding xBinding = BindingBuilder.bind(xQueue).to(xExchange).with(xRoutingKey);
+                rabbitAdmin.declareBinding(xBinding);
+
+                // --- 2. 业务资源安全声明 ---
+                Map<String, Object> args = new HashMap<>();
+                args.put("x-dead-letter-exchange", xExName);
+                args.put("x-dead-letter-routing-key", xRoutingKey);
+
+                Queue queue = safeDeclareQueue(queueName, args);
+                DirectExchange exchange = safeDeclareExchange(exchangeName);
                 Binding binding = BindingBuilder.bind(queue).to(exchange).with(routingKey);
-                try {
-                    rabbitAdmin.declareQueue(queue);
-                }catch (Exception e){
-                    log.error("【消息队列】queue->{}已存在",queueName);
-                }
-                try {
-                    rabbitAdmin.declareExchange(exchange);
-                }catch (Exception e){
-                    log.error("【消息队列】exchange->{}已存在",exchangeName);
-                }
-                try {
-                    rabbitAdmin.declareBinding(binding);
-                }catch (Exception e){
-                    log.error("【消息队列】binding routingKey->{}已存在",routingKey);
-                }
+                rabbitAdmin.declareBinding(binding);
 
-                MessageConverter messageConverter = rabbitAdmin.getRabbitTemplate().getMessageConverter();
+                // --- 3. 创建消费者容器 (主队列与死信) ---
+                SimpleMessageListenerContainer handler = createContainer(queueName, params, listener, false);
+                SimpleMessageListenerContainer deadHandler = createContainer(xQueueName, params, listener, true);
 
-                SimpleMessageListenerContainer handler = new SimpleMessageListenerContainer();
-                handler.setConnectionFactory(connectionFactory);
-                handler.setQueueNames(queueName);
-                RetryTemplate handleRetryTemplate=null;
-                if (params.getHandlerRetryParams()!=null){
-                    handleRetryTemplate= RetryUtil.getRetryTemplate(params.getHandlerRetryParams(),"Rabbitmq处理重试");
-                }
-                RabbitMqListenerAdapter handlerMessageListener=new RabbitMqListenerAdapter(listener,false,handleRetryTemplate);
-                handlerMessageListener.setMessageConverter(messageConverter);
-                handler.setMessageListener(handlerMessageListener);
-                handler.setConcurrentConsumers(params.getConcurrentConsumers());
-                handler.setMaxConcurrentConsumers(params.getMaxConcurrentConsumers());
-                handler.setPrefetchCount(params.getPrefetchCount());
-                handler.setAcknowledgeMode(AcknowledgeMode.MANUAL);
-                //声明队列、交换器或绑定等资源失败重试/
-                handler.setDeclarationRetries(2);
-                handler.setRetryDeclarationInterval(5000L);
                 handler.start();
+                deadHandler.start();
 
-                SimpleMessageListenerContainer deadLetterHandler = new SimpleMessageListenerContainer();
-                deadLetterHandler.setConnectionFactory(connectionFactory);
-                deadLetterHandler.setQueueNames(xDeadLetterQueueName);
-                RetryTemplate deadLetterRetryTemplate=null;
-                if (params.getDeadLetterRetryParams()!=null){
-                    deadLetterRetryTemplate=RetryUtil.getRetryTemplate(params.getDeadLetterRetryParams(),"Rabbitmq处理失败重试");
-                }
-                RabbitMqListenerAdapter deadLetterHandlerMessageListener=new RabbitMqListenerAdapter(listener,true,deadLetterRetryTemplate);
-                deadLetterHandlerMessageListener.setMessageConverter(messageConverter);
-                deadLetterHandler.setMessageListener(deadLetterHandlerMessageListener);
-                deadLetterHandler.setConcurrentConsumers(params.getConcurrentConsumers());
-                deadLetterHandler.setMaxConcurrentConsumers(params.getMaxConcurrentConsumers());
-                deadLetterHandler.setPrefetchCount(params.getPrefetchCount());
-                deadLetterHandler.setAcknowledgeMode(AcknowledgeMode.MANUAL);
-                deadLetterHandler.setDefaultRequeueRejected(false);
-                //声明队列、交换器或绑定等资源失败重试/
-                deadLetterHandler.setDeclarationRetries(2);
-                deadLetterHandler.setRetryDeclarationInterval(5000L);
-                deadLetterHandler.start();
-
-
-                Map<String,Object> linkerHashMap=new LinkedHashMap<>();
-                linkerHashMap.put("queueName",queueName);
-                linkerHashMap.put("exchangeName",exchangeName);
-                linkerHashMap.put("routingKey",routingKey);
-                linkerHashMap.put("xDeadLetterExchangeName",xDeadLetterExchangeName);
-                linkerHashMap.put("xDeadLetterQueueName",xDeadLetterQueueName);
-                linkerHashMap.put("xDeadLetterRoutingKey",xDeadLetterRoutingKey);
-                log.info("【注册消息队列】成功->{}",linkerHashMap);
-
-
-                MessageListenerContainerResult container=new MessageListenerContainerResult();
+                // --- 4. 封装结果 ---
+                MessageListenerContainerResult container = new MessageListenerContainerResult();
                 container.setHandler(handler);
-                container.setDeadLetterHandler(deadLetterHandler);
-                container.setXDeadLetterExchange(xDeadLetterExchange);
-                container.setXDeadLetterQueue(xDeadLetterQueue);
-                container.setXxDeadLetterBinding(xxDeadLetterBinding);
+                container.setDeadLetterHandler(deadHandler);
+                container.setXDeadLetterExchange(xExchange);
+                container.setXDeadLetterQueue(xQueue);
+                container.setXxDeadLetterBinding(xBinding);
                 container.setBinding(binding);
                 container.setQueue(queue);
                 container.setExchange(exchange);
+
                 listenerContainerMap.put(key, container);
+                log.info("\n【注册消息队列监听】成功\nKey: {}\nexchangeName: {}\nqueueName: {}\nroutingKey: {}\n", key, exchangeName, queueName, routingKey);
             }
             return "";
         }, (e) -> {
@@ -190,19 +158,30 @@ public class RabbitMqServiceImpl implements RabbitMqService {
         });
     }
 
-    @Override
-    public void addDirectListener(String queueName, String exchangeName, String routingKey, RabbitMqActionListener listener) {
-        RabbitMqParams params=new RabbitMqParams();
-        addDirectListener(queueName, exchangeName, routingKey, listener,params);
+    private SimpleMessageListenerContainer createContainer(String qName, RabbitMqParams params, RabbitMqActionListener listener, boolean isDead) {
+        SimpleMessageListenerContainer container = new SimpleMessageListenerContainer();
+        container.setConnectionFactory(connectionFactory);
+        container.setQueueNames(qName);
+
+        RetryTemplate retry = isDead ?
+                (params.getDeadLetterRetryParams() != null ? RetryUtil.getRetryTemplate(params.getDeadLetterRetryParams(), "死信重试") : null) :
+                (params.getHandlerRetryParams() != null ? RetryUtil.getRetryTemplate(params.getHandlerRetryParams(), "业务重试") : null);
+
+        // 核心：适配器必须手动注入 messageConverter 才能正确处理 RabbitMqMsg 泛型
+        RabbitMqListenerAdapter adapter = new RabbitMqListenerAdapter(listener, isDead, retry);
+        adapter.setMessageConverter(rabbitAdmin.getRabbitTemplate().getMessageConverter());
+
+        container.setMessageListener(adapter);
+        container.setConcurrentConsumers(params.getConcurrentConsumers());
+        container.setMaxConcurrentConsumers(params.getMaxConcurrentConsumers());
+        container.setPrefetchCount(params.getPrefetchCount());
+        container.setAcknowledgeMode(AcknowledgeMode.MANUAL);
+        return container;
     }
 
     @Override
     public void convertAndSend(String exchangeName, String routingKey, RabbitMqMsg<?> msg) {
-        String id = msg.getId();
-        if (StrUtil.isBlank(id)){
-            id= SnowIdUtil.getSnowId();
-        }
-        CorrelationData correlationData=new CorrelationData(id);
-        rabbitAdmin.getRabbitTemplate().convertAndSend(exchangeName, routingKey, msg,correlationData);
+        if (StrUtil.isBlank(msg.getId())) msg.setId(SnowIdUtil.getSnowId());
+        rabbitAdmin.getRabbitTemplate().convertAndSend(exchangeName, routingKey, msg, new CorrelationData(msg.getId()));
     }
 }

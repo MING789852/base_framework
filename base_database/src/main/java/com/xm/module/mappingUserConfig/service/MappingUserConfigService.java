@@ -15,4 +15,7 @@ public interface MappingUserConfigService {
     Map<String,List<TcUser>> getConfigMap(String configKey, List<String> nameList);
 
     List<TcUser> getConfigUser(String configKey, String name);
+
+    //重构配置,仅适用于nameList变更
+    String reBuildConfig(String configKey);
 }

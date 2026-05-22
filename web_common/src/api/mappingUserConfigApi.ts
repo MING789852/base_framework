@@ -8,6 +8,10 @@ class Api{
   saveConfig = (configKey,data) => {
     return http.post<any,HttpResult>("/mappingUserConfig/saveConfig?configKey="+configKey,{data:data})
   }
+
+  reBuildConfig = (configKey) => {
+    return http.post<any,HttpResult>("/mappingUserConfig/reBuildConfig?configKey="+configKey)
+  }
 }
 
 

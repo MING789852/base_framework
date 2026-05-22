@@ -4,7 +4,7 @@ import CommonTableColumn from "@/components/table/commonTableColumn.vue";
 import {CommonTableProp, useTableData} from "@/components/table/action";
 import TableFnClass from "@/class/TableFnClass";
 import FormFnClass from "@/class/FormFnClass";
-import {reactive} from "vue";
+import {reactive,ref,watch} from "vue";
 
 
 const props = withDefaults(defineProps<CommonTableProp>(), {
@@ -21,9 +21,7 @@ const props = withDefaults(defineProps<CommonTableProp>(), {
   // action: 操作表  report: 查询报表
   tableType: () => 'action',
   // 默认统计值
-  summaryDefault: () => {
-    return {0: '合计'}
-  },
+  summaryDefault: () => ({}),
   // 忽略统字段
   ignoreSummaryPropList: () => [],
   // 行尾统计方法
@@ -76,8 +74,6 @@ const props = withDefaults(defineProps<CommonTableProp>(), {
   queryColumns: () => [],
   //查询组件是否显示在表头
   queryInHeader: () => true,
-  //列定义
-  columns: () => [],
   //字典表
   dictList: () => {
     return {}
@@ -99,6 +95,8 @@ const props = withDefaults(defineProps<CommonTableProp>(), {
   },
   rowColumnSpanAutoZero: () => false
 })
+
+const columns = defineModel<ColumnDefine[]>('columns', {required: false, default: []})
 const uploadMap = defineModel<Map<String, File>>('uploadMap', {required: false, default: new Map<String, File>()})
 const deleteFileIdList = defineModel<string[]>('deleteFileIdList', {required: false, default: []})
 const tableDataModel = defineModel<any[]>('tableData', {
@@ -137,13 +135,15 @@ const {
   cellClick,
   sortChange,
   handleSelectionChange,
+  handleCurrentHighLightChange,
   cellMouseEnter
 } = useTableData(props,{
   selectTableData: selectTableDataModel,
   tableData: tableDataModel,
   query: queryModel,
   uploadMap: uploadMap,
-  deleteFileIdList: deleteFileIdList
+  deleteFileIdList: deleteFileIdList,
+  columns:columns
 })
 
 interface Scope {
@@ -183,6 +183,7 @@ defineSlots<{
       @cellClick="cellClick"
       @cellDblclick="cellDblclick"
       @selection-change="handleSelectionChange"
+      @current-change="handleCurrentHighLightChange"
       @sort-change="sortChange">
     <slot name="preSelectionColumn"/>
     <el-table-column v-if="showSelection" type="selection" width="50" header-align="center" align="center"  fixed/>

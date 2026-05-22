@@ -63,6 +63,14 @@ export const getLoginByDDAuthCode = (authCode: string, configKey: string) => {
   }
 };
 
+export const getLoginByDDScanAuthCode = (authCode: string, configKey: string) => {
+    if (configKey===undefined||configKey===null){
+        return http.get<any,UserResult>("/ddUser/loginByScanAuthCode?scanAuthCode=" + authCode);
+    }else {
+        return http.get<any,UserResult>("/ddUser/loginByScanAuthCode?scanAuthCode=" + authCode + '&configKey=' + configKey);
+    }
+};
+
 /** 刷新token */
 export const refreshTokenApi = (data?: object) => {
   return http.post<any,RefreshTokenResult>("/auth/doRefreshToken", { data });

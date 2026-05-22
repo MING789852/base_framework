@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.xm.module.eventLog.mapper.TcEventLogMapper">
+  <resultMap id="BaseResultMap" type="com.xm.module.eventLog.domain.entity.TcEventLog">
+    <!--@mbg.generated-->
+    <!--@Table tc_event_log-->
+    <id column="id" jdbcType="VARCHAR" property="id" />
+    <result column="event_group" jdbcType="VARCHAR" property="eventGroup" />
+    <result column="event_type" jdbcType="VARCHAR" property="eventType" />
+    <result column="event_msg" jdbcType="LONGVARCHAR" property="eventMsg" />
+    <result column="create_date" jdbcType="TIMESTAMP" property="createDate" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, event_group, event_type, event_msg, create_date
+  </sql>
+</mapper>

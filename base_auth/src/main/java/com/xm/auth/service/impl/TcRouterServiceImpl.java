@@ -3,18 +3,19 @@ package com.xm.auth.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.json.JSONObject;
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.xm.advice.exception.exception.CommonException;
-import com.xm.advice.exception.exception.UnAuthException;
 import com.xm.auth.domain.entity.*;
 import com.xm.auth.domain.vo.*;
 import com.xm.auth.mapper.TcRouterMapper;
 import com.xm.auth.service.TcRoleRouterRelService;
 import com.xm.auth.service.TcRouterActionService;
 import com.xm.auth.service.TcRouterService;
-import com.xm.auth.service.TcUserRoleRelService;
+import com.xm.core.params.I18nLocale;
+import com.xm.util.auth.LoginQueryUtil;
 import com.xm.util.auth.UserInfoUtil;
+import com.xm.util.auth.params.RouterQuery;
 import com.xm.util.id.SnowIdUtil;
 import com.xm.util.valid.ValidationResult;
 import com.xm.util.valid.ValidationUtils;
@@ -32,8 +33,6 @@ import java.util.stream.Collectors;
 public class TcRouterServiceImpl implements TcRouterService {
 
     private final TcRouterMapper tcRouterMapper;
-
-    private final TcUserRoleRelService userRoleRelService;
 
     private final TcRoleRouterRelService roleRouterRelService;
 
@@ -71,6 +70,7 @@ public class TcRouterServiceImpl implements TcRouterService {
         routeMeta.setShowLink(tcRouter.getShowLink());
         routeMeta.setTitle(tcRouter.getTitle());
         routeMeta.setHiddenTag(tcRouter.getHiddenTag());
+        routeMeta.setI18nLocale(JSONUtil.toBean(Optional.ofNullable(tcRouter.getI18nLocale()).orElse("{}"), I18nLocale.class));
         routerVo.setMeta(routeMeta);
         return routerVo;
     }
@@ -122,40 +122,13 @@ public class TcRouterServiceImpl implements TcRouterService {
     }
 
     @Override
-    public TcRouter getTcRouterByRouterName(String routerName) {
-        if(routerName==null){
-            return null;
-        }
-        LambdaQueryWrapper<TcRouter> routerLambdaQueryWrapper=new LambdaQueryWrapper<>();
-        routerLambdaQueryWrapper.eq(TcRouter::getJudgeEnable,1);
-        routerLambdaQueryWrapper.eq(TcRouter::getName,routerName);
-        return tcRouterMapper.selectOne(routerLambdaQueryWrapper);
-    }
-
-    @Override
-    public List<TcRouter> getPrivateRouterByRole(TcRole role) {
-        if (role==null||StrUtil.isBlank(role.getId())){
-            return new ArrayList<>();
-        }
-        List<TcRoleRouterRel> tcRoleRouterRelList = roleRouterRelService.selectByRoleIdList(Collections.singletonList(role.getId()));
-        //角色对应的路由id为空则直接返回
-        if (CollectionUtil.isEmpty(tcRoleRouterRelList)){
-            return new ArrayList<>();
-        }
-        List<String> routerIdList=tcRoleRouterRelList.stream().map(TcRoleRouterRel::getRouterId).distinct().collect(Collectors.toList());
+    public List<TcRouter> getAllRouter() {
         LambdaQueryWrapper<TcRouter> routerLambdaQueryWrapper=new LambdaQueryWrapper<>();
         routerLambdaQueryWrapper.ne(TcRouter::getLevel,0);
-        routerLambdaQueryWrapper.in(TcRouter::getId,routerIdList);
-        routerLambdaQueryWrapper.eq(TcRouter::getJudgePublic,false);
         routerLambdaQueryWrapper.eq(TcRouter::getJudgeEnable,1);
-
-        List<TcRouter> tcRouterList=tcRouterMapper.selectList(routerLambdaQueryWrapper);
-        if (CollectionUtil.isEmpty(tcRouterList)){
-            return new ArrayList<>();
-        }else {
-            return tcRouterList;
-        }
+        return tcRouterMapper.selectList(routerLambdaQueryWrapper);
     }
+
 
     @Override
     public List<TcRouter> getPrivateRouter(List<TcRole> roleList){
@@ -185,47 +158,41 @@ public class TcRouterServiceImpl implements TcRouterService {
     }
 
     @Override
-    public JSONObject getCurrentRouter() {
-        TcUser tcUser= UserInfoUtil.getCurrentLoginUserBySessionOrToken();
-        if (tcUser==null){
-            throw new UnAuthException("未登录");
-        }
-        JSONObject jsonObject=new JSONObject();
+    public RouterQuery getCurrentRouter() {
+        TcUser tcUser= UserInfoUtil.getCurrentLoginUserBySessionOrTokenNotNull();
+        RouterQuery routerQuery=new RouterQuery();
         if (UserInfoUtil.isSuperPrivilege()){
-            LambdaQueryWrapper<TcRouter> routerLambdaQueryWrapper=new LambdaQueryWrapper<>();
-            routerLambdaQueryWrapper.ne(TcRouter::getLevel,0);
-            routerLambdaQueryWrapper.eq(TcRouter::getJudgeEnable,1);
-
-            List<TcRouter> tcRouterList=tcRouterMapper.selectList(routerLambdaQueryWrapper);
-
-            jsonObject.set("router",initRouterList(tcRouterList));
-            return jsonObject;
+            List<TcRouter> tcRouterList=getAllRouter();
+            routerQuery.setRouter(initRouterList(tcRouterList));
+            return routerQuery;
         }
-
         List<TcRouter> allRouter=new ArrayList<>();
         List<TcRouter> publicRouter = getPublicRouter();
         if (CollectionUtil.isNotEmpty(publicRouter)){
             allRouter.addAll(publicRouter);
         }
-
-        List<TcRole> roleList = userRoleRelService.getRoleListByUser(tcUser.getId());
+        List<TcRole> roleList = LoginQueryUtil.getAllRoleListByUser(tcUser.getId());
         List<TcRouter> privateRouter=getPrivateRouter(roleList);
         if (CollectionUtil.isNotEmpty(privateRouter)){
             allRouter.addAll(privateRouter);
         }
-
-
-        List<String> roleCodeList = roleList.stream().map(TcRole::getRoleCode).collect(Collectors.toList());
         List<String> routerIdList = allRouter.stream().map(TcRouter::getId).collect(Collectors.toList());
-        List<TcRouterAction> routerActionByUser = routerActionService.getRouterActionByUser(tcUser.getId(), routerIdList);
+        List<String> roleIdList = roleList.stream().map(TcRole::getId).toList();
+        List<TcRouterAction> routerActionByUser = LoginQueryUtil.getRouterActionByRoleAndRouter(roleIdList, routerIdList);
+
         Map<String, Map<String, String>> currentRouterActionMapping = handleRouterActionMapping(allRouter,routerActionByUser);
+        List<String> roleCodeList = roleList.stream().map(TcRole::getRoleCode).collect(Collectors.toList());
+
         UserInfoUtil.initCurrentRouterActionMapping(currentRouterActionMapping);
         UserInfoUtil.initCurrentRole(roleList);
         UserInfoUtil.initCurrentRouter(allRouter);
-        jsonObject.set("routerActionMapping",currentRouterActionMapping);
-        jsonObject.set("router",initRouterList(allRouter));
-        jsonObject.set("roles",roleCodeList);
-        return jsonObject;
+
+
+        routerQuery.setRouterActionMapping(currentRouterActionMapping);
+        routerQuery.setRoles(roleCodeList);
+        routerQuery.setRouter(initRouterList(allRouter));
+
+        return routerQuery;
     }
 
 
@@ -386,7 +353,7 @@ public class TcRouterServiceImpl implements TcRouterService {
     public List<RouterWithActionTreeNodeVo> getRouterWithAction(TcRole role) {
         //获取当前角色
         List<TcRouter> publicRouter = getPublicRouter();
-        List<TcRouter> privateRouter = getPrivateRouterByRole(role);
+        List<TcRouter> privateRouter = getPrivateRouter(Collections.singletonList(role));
         List<TcRouter> allRouter=new ArrayList<>();
         if (CollectionUtil.isNotEmpty(publicRouter)){
             allRouter.addAll(publicRouter);

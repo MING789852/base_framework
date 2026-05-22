@@ -23,7 +23,7 @@ public class MailUtil {
         return content;
     }
 
-    public static <T> List<ModelAndTitleMailMapping> generationFieldNameAndTitleMapping(Class<T> clazz, Map<String, MailTableValueConvert> convertMap){
+    public static <T> List<ModelAndTitleMailMapping> generationFieldNameAndTitleMapping(Class<T> clazz, Map<String, MailTableValueConvert<?,?>> convertMap){
         Field[] declaredFields=clazz.getDeclaredFields();
         List<ModelAndTitleMailMapping> fieldNameAndTitleMappingList=new ArrayList<>();
         for (Field field:declaredFields){
@@ -81,9 +81,11 @@ public class MailUtil {
                 stringBuilder.append("<td>");
                 mapping.getField().setAccessible(true);
                 Object value=mapping.getField().get(data);
-                MailTableValueConvert convert=mapping.getMailTableValueConvert();
+                MailTableValueConvert<?,?> convert=mapping.getMailTableValueConvert();
                 if (convert!=null){
-                    stringBuilder.append(convert.convert(value));
+                    @SuppressWarnings("unchecked")
+                    MailTableValueConvert<Object,Object> convertAction=(MailTableValueConvert<Object, Object>) convert;
+                    stringBuilder.append(convertAction.convert(value));
                 }else {
                     if (value==null){
                         value="";

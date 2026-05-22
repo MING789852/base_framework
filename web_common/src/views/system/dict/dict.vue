@@ -26,13 +26,13 @@ const emits = defineEmits(['componentBack'])
 let commonTableRef = ref(null)
 const tableFn = new TableFnClass()
 const columns = ref<Array<ColumnDefine>>([
-  {prop: "dictCode", label: "字典编码", type: ColumnTypeEnum.EDIT_INPUT, query: true, queryType: QueryTypeEnum.INPUT, queryCondition: QueryConditionEnum.LIKE},
-  {prop: "dictLabel", label: "字典描述", type: ColumnTypeEnum.EDIT_INPUT, query: true, queryType: QueryTypeEnum.INPUT, queryCondition: QueryConditionEnum.LIKE}
+  {prop: "dictCode", label: "字典编码",i18nLocale:{en:'Dictionary Code'}, type: ColumnTypeEnum.EDIT_INPUT},
+  {prop: "dictLabel", label: "字典描述",i18nLocale:{en:'Dictionary Label'}, type: ColumnTypeEnum.EDIT_INPUT}
 ]);
 
 const queryColumns = ref<Array<ColumnDefine>>([
-  {prop: "dictCode_$_like", label: "字典编码", queryType: QueryTypeEnum.INPUT, queryCondition: QueryConditionEnum.LIKE},
-  {prop: "dictLabel_$_like", label: "字典描述", queryType: QueryTypeEnum.INPUT, queryCondition: QueryConditionEnum.LIKE}
+  {prop: "dictCode_$_like", label: "字典编码",i18nLocale:{en:'Dictionary Code'}, queryType: QueryTypeEnum.INPUT, queryCondition: QueryConditionEnum.LIKE},
+  {prop: "dictLabel_$_like", label: "字典描述",i18nLocale:{en:'Dictionary Label'}, queryType: QueryTypeEnum.INPUT, queryCondition: QueryConditionEnum.LIKE}
 ]);
 const dictList= ref({})
 const tableButton = ref<CommonTableButton>({
@@ -115,20 +115,20 @@ const openChildrenDict = (row)=>{
                :queryColumns="queryColumns" :dictList="dictList"
                :api="dictApi" :tableFn="tableFn" :table-button="tableButton">
     <template #button_start>
-      <el-button v-if="judgeComponent" size="small" type="primary" @click="componentBack">返回</el-button>
+      <el-button v-if="judgeComponent" size="small" type="primary" @click="componentBack">{{$t('commonButtons.backFn')}}</el-button>
     </template>
 
     <template #header_right>
       <div style="font-weight: bold;display: flex;flex-direction: column;font-size: 12px;gap: 2px">
-        <div style="color: red;">字典组: {{parentDictGroupProp.groupName + '【' + parentDictGroupProp.groupKey + '】' }}</div>
-        <div style="color: #1f0c38" v-if="hasParentDict">父字典项: {{parentDictProp.dictLabel + '【' + parentDictProp.dictCode + '】' }}</div>
+        <div style="color: red;">{{$t('dictManager.parentItem')}} {{`【${parentDictGroupProp.groupName}】【${parentDictGroupProp.groupKey}】` }}</div>
+        <div style="color: #1f0c38" v-if="hasParentDict">{{$t('dictManager.parentItem')}} {{`【${parentDictProp.dictLabel}】【${parentDictProp.dictCode}】` }}</div>
       </div>
     </template>
 
     <template #column>
-      <el-table-column header-align="center" align="center" label="子项" width="120">
+      <el-table-column header-align="center" align="center" :label="$t('dictManager.childItem')">
         <template #default="scope">
-          <el-button v-if="!common.isStrBlank(scope.row.id)" @click="openChildrenDict(scope.row)" size="small">子项</el-button>
+          <el-button v-if="!common.isStrBlank(scope.row.id)" @click="openChildrenDict(scope.row)" size="small">{{$t('commonButtons.viewFn')}}</el-button>
         </template>
       </el-table-column>
     </template>

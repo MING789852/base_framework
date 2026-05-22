@@ -42,10 +42,7 @@ public class TcFormLabelServiceImpl implements TcFormLabelService {
         delete(moduleName, refId);
 
         //再新增关联
-        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrToken();
-        if (currentLoginUserBySession==null){
-            throw new CommonException("未登录，标签无法保存");
-        }
+        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrTokenNotNull();
         Date now=new Date();
         LambdaQueryWrapper<TcFormLabel> labelLambdaQueryWrapper=new LambdaQueryWrapper<>();
         if (CollectionUtil.isNotEmpty(labelList)){

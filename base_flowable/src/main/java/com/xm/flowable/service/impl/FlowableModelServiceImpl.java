@@ -8,10 +8,8 @@ import cn.hutool.json.JSONUtil;
 import com.baomidou.dynamic.datasource.annotation.DSTransactional;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.xm.advice.exception.exception.CommonException;
 import com.xm.auth.domain.entity.TcUser;
-import com.xm.auth.service.TcUserService;
 import com.xm.flowable.domain.dto.ChangeModel;
 import com.xm.flowable.domain.entity.TcFlowableElements;
 import com.xm.flowable.domain.entity.TcFlowableModel;
@@ -65,7 +63,6 @@ public class FlowableModelServiceImpl implements FlowableModelService {
     private final TcFlowableModelMapper flowableModelMapper;
     private final RuntimeService runtimeService;
     private final RepositoryService repositoryService;
-    private final TcUserService userService;
     private final HistoryService historyService;
     private final DynamicBpmnService dynamicBpmnService;
 
@@ -297,8 +294,7 @@ public class FlowableModelServiceImpl implements FlowableModelService {
             BigDecimal eventTextHeight=new BigDecimal(40);
             for (FlowElement flowElement:mainProcess.getFlowElements()){
                 TcFlowableElements flowableElements=new TcFlowableElements();
-                if (flowElement instanceof SequenceFlow){
-                    SequenceFlow sequenceFlow= (SequenceFlow) flowElement;
+                if (flowElement instanceof SequenceFlow sequenceFlow){
 
                     flowableElements.setElementId(sequenceFlow.getId());
                     flowableElements.setElementType(FlowableElementTypeEnum.sequenceFlow);
@@ -316,9 +312,8 @@ public class FlowableModelServiceImpl implements FlowableModelService {
                     if (flowElement instanceof ParallelGateway){
                         flowableElements.setElementType(FlowableElementTypeEnum.parallelGateway);
                     }
-                    if (flowElement instanceof UserTask){
+                    if (flowElement instanceof UserTask userTask){
                         flowableElements.setElementType(FlowableElementTypeEnum.userTask);
-                        UserTask userTask= (UserTask) flowElement;
                         flowableElements.setContent1(userTask.getCategory());
                         flowableElements.setAssignee(userTask.getAssignee());
                         flowableElements.setAssigneeName(userTask.getName());
@@ -362,10 +357,7 @@ public class FlowableModelServiceImpl implements FlowableModelService {
         if (CollectionUtil.isEmpty(nodes)){
             throw new CommonException("节点为空");
         }
-        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrToken();
-        if (currentLoginUserBySession==null){
-            throw new CommonException("未登录，无权限操作");
-        }
+        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrTokenNotNull();
         //判断模型是否存在
         LambdaQueryWrapper<TcFlowableModel> lambdaQueryWrapper=new LambdaQueryWrapper<>();
         lambdaQueryWrapper.eq(TcFlowableModel::getProcessDefinitionKey,flowableModelVo.getProcessDefinitionKey());
@@ -481,7 +473,7 @@ public class FlowableModelServiceImpl implements FlowableModelService {
         elementsLambdaQueryWrapper
                 .eq(TcFlowableElements::getProcessDefinitionKey,processDefinitionKey)
                 .eq(TcFlowableElements::getElementId,nodeElement.getId());
-        int count=flowableElementsMapper.update(updateList.get(0),elementsLambdaQueryWrapper);
+        int count=flowableElementsMapper.update(updateList.getFirst(),elementsLambdaQueryWrapper);
         if (count==0){
             throw new CommonException("节点不存在");
         }
@@ -578,7 +570,7 @@ public class FlowableModelServiceImpl implements FlowableModelService {
         elementsLambdaQueryWrapper
                 .eq(TcFlowableElements::getProcessDefinitionKey,processDefinitionKey)
                 .eq(TcFlowableElements::getElementId,edgeElement.getId());
-        int count=flowableElementsMapper.update(updateList.get(0),elementsLambdaQueryWrapper);
+        int count=flowableElementsMapper.update(updateList.getFirst(),elementsLambdaQueryWrapper);
         if (count==0){
             throw new CommonException("边不存在");
         }
@@ -626,23 +618,15 @@ public class FlowableModelServiceImpl implements FlowableModelService {
 
     @Override
     @DSTransactional(rollbackFor = Exception.class)
-    public String reSendApproveMsg(List<ProcessInstanceVo> processInstanceVoList) {
-        if (CollectionUtil.isEmpty(processInstanceVoList)){
+    public String reSendApproveMsg(List<String> processIdList) {
+        if (CollectionUtil.isEmpty(processIdList)){
             throw new CommonException("请选择需要重新发送的流程");
         }
         try {
             FlowableService flowableService = SpringUtil.getBean(FlowableService.class);
-            for (ProcessInstanceVo processInstanceVo : processInstanceVoList){
-                ProcessInstance processInstance = runtimeService.createProcessInstanceQuery()
-                        .active()
-                        .processInstanceId(processInstanceVo.getId())
-                        .includeProcessVariables()
-                        .singleResult();
-                if (processInstance==null){
-                    continue;
-                }
-                Map<String, Object> processVariables = processInstance.getProcessVariables();
-                processInstanceVo.setProcessVariables(processVariables);
+            for (String processInstanceId : processIdList){
+                ProcessInstanceVo processInstanceVo = flowableService.getProcessInstanceVoById(processInstanceId);
+                Map<String, Object> processVariables = processInstanceVo.getProcessVariables();
                 String businessKey=FlowableUtil.getMapVariable(processVariables, ProcessVariableNameEnum.businessKey.name());
                 String businessType=FlowableUtil.getMapVariable(processVariables, ProcessVariableNameEnum.businessType.name());
                 String listenerClassName = FlowableUtil.getMapVariable(processVariables, ProcessVariableNameEnum.listener.name());
@@ -650,7 +634,7 @@ public class FlowableModelServiceImpl implements FlowableModelService {
                 FlowableTaskListener beanByClass = (FlowableTaskListener) SpringBeanUtil.getBeanByClass(Class.forName(listenerClassName));
 
                 //获取当前审批任务人
-                List<TaskInfoVo> taskInfoVos = flowableService.processActiveTaskWithoutData(processInstance.getId());
+                List<TaskInfoVo> taskInfoVos = flowableService.getProcessActiveTaskWithoutData(processInstanceVo.getId());
                 List<String> currentApproveUserIdList = taskInfoVos.stream().map(TaskInfoVo::getAssignee).collect(Collectors.toList());
 
                 List<FlowableMsgCreate> msglist = beanByClass.getMsglist(processInstanceVo,
@@ -764,7 +748,7 @@ public class FlowableModelServiceImpl implements FlowableModelService {
     public Map<String,Object> getDictList() {
         Map<String,Object> result=new HashMap<>();
 
-        List<TcUser> userList = userService.getUserList();
+        List<TcUser> userList = UserInfoUtil.getUserList();
         Map<String, String> userIdAndNameMapping= userList.stream().collect(Collectors.toMap(TcUser::getId,TcUser::getNickName));
         result.put("userIdMapping",userIdAndNameMapping);
 

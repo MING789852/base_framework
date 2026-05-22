@@ -9,7 +9,11 @@ class TableFnClass {
   rowDblclick: (row: any, column: any, event: Event) => void;
   rowClick: (row: any, column: any, event: Event) => void;
   getData:()=>void;
+  //单选
+  handleCurrentHighLightChange:(currentHighLightRow: any, oldCurrentHighLightRow: any) => void;
+  //多选择
   handleSelectionChange:(newSelection: any[]) => void;
+  //分页
   handleCurrentChange:(value: number) => void;
   handleSizeChange:(value: number) => void;
   sortChange:(data: {column: any, prop: string, order: 'ascending' | 'descending' | null | undefined }) => void;
@@ -54,12 +58,18 @@ class TableFnClass {
   buttonAction: ButtonAction;
   //按钮选择
   buttonSelect: ButtonSelect;
+  //选项操作
+  optionAction?:OptionAction;
+  //查询操作
+  queryAction?: QueryAction;
   //文件操作
   fileAction: FileAction;
   //图片属性
   imgProp: ImgProp;
   //编辑组件操作
-  editAction: EditAction
+  editAction: EditAction;
+  //列配置
+  columnConfig: ColumnConfig;
 }
 
 export default TableFnClass

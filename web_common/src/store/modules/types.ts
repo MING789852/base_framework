@@ -42,6 +42,7 @@ export type userType = {
   roles?: Array<string>;
   routerActionMapping?:Record<string, Record<string,string>>;
   isRemembered?: boolean;
+  currentPage?: LoginTypeList;
   loginDay?: number;
   loginType?: number;
 };

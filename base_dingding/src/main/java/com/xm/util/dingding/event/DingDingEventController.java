@@ -7,6 +7,7 @@ import com.xm.core.rabbitmq.RabbitMqMsg;
 import com.xm.util.bean.SpringBeanUtil;
 import com.xm.util.dingding.event.enums.DDEventRabbitMqEnum;
 import com.xm.util.dingding.event.enums.DingDingEventControllerActionType;
+import com.xm.util.event.EventLogUtil;
 import com.xm.util.rabbitmq.RabbitMqExecutor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
@@ -59,6 +60,9 @@ public class DingDingEventController {
                 // 测试回调url的正确性
                 log.info("【钉钉事件订阅】测试回调url的正确性");
             }else {
+                //保存钉钉事件日志
+                EventLogUtil.saveEventLog("DingDingEvent", eventType, eventJson.toString());
+                //处理钉钉事件
                 if (actionType == DingDingEventControllerActionType.sync){
                     log.info("【钉钉事件订阅】【同步操作】发生了：{}事件", eventType);
                     DingDingEventManager.handleEvent(eventType, eventJson);
@@ -72,7 +76,7 @@ public class DingDingEventController {
                     RabbitMqMsg<JSONObject> msg = new RabbitMqMsg<>(eventJson);
                     RabbitMqExecutor executor = SpringBeanUtil.getBeanByClass(RabbitMqExecutor.class);
                     executor.convertAndSend(DDEventRabbitMqEnum.dingding_event_exchange.name(),
-                            DDEventRabbitMqEnum.dingding_event_routing_key.name(), msg);
+                            DingDingEventManager.getEventRoutingKey(corpId, eventType), msg);
                 }
             }
 

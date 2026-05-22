@@ -1,15 +1,13 @@
 package com.xm.util.http.operation;
 
-import cn.hutool.core.exceptions.ExceptionUtil;
 import cn.hutool.core.util.StrUtil;
-import com.xm.advice.exception.exception.CommonException;
 import com.xm.util.http.enums.HttpMethodEnum;
 import com.xm.util.http.params.HttpOperationResponse;
 import lombok.extern.slf4j.Slf4j;
 
-import java.io.UnsupportedEncodingException;
 import java.lang.reflect.Type;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 @Slf4j
 public abstract class HttpOperation {
@@ -47,23 +45,17 @@ public abstract class HttpOperation {
                 if (StrUtil.isBlank(query.getKey())) {
                     continue;
                 }
-                if (sbQuery.length() > 0) {
+                if (!sbQuery.isEmpty()) {
                     sbQuery.append("&");
                 }
                 sbQuery.append(query.getKey());
                 if (!StrUtil.isBlank(query.getValue())) {
                     sbQuery.append("=");
-                    try {
-                        sbQuery.append(URLEncoder.encode(query.getValue(), "utf-8"));
-                    } catch (UnsupportedEncodingException e) {
-                        String msg = StrUtil.format("拼接url参数失败->{}", ExceptionUtil.stacktraceToString(e));
-                        log.error(msg);
-                        throw new CommonException(msg);
-                    }
+                    sbQuery.append(URLEncoder.encode(query.getValue(), StandardCharsets.UTF_8));
                 }
             }
 
-            if (sbQuery.length() > 0) {
+            if (!sbQuery.isEmpty()) {
                 // 根据原URL是否有参数来决定连接符
                 char connector = hasExistingParams ? '&' : '?';
                 sbUrl.append(connector).append(sbQuery);

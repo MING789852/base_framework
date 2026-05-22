@@ -21,7 +21,7 @@ public class TcDictController {
     private final TcDictService dictService;
 
     @PostMapping("selectByPage")
-    public Result<Page<TcDict>> selectByPage(@RequestBody QueryData queryData){
+    public Result<Page<TcDict>> selectByPage(@RequestBody QueryData<TcDict> queryData){
         return Result.successForData(dictService.selectByPage(queryData));
     }
 

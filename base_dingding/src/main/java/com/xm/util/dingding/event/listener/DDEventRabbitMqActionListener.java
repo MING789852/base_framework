@@ -13,8 +13,7 @@ public class DDEventRabbitMqActionListener implements RabbitMqActionListener {
     public RabbitMqResult handler(RabbitMqMsg<?> msg) {
         try {
             Object data = msg.getData();
-            if (data instanceof JSONObject){
-                JSONObject eventJson = (JSONObject) data;
+            if (data instanceof JSONObject eventJson){
                 String eventType = eventJson.getStr("EventType");
                 log.info("【钉钉事件订阅】【异步消息队列】处理操作：{}事件", eventType);
                 DingDingEventManager.handleEvent(eventType, eventJson);
@@ -30,8 +29,7 @@ public class DDEventRabbitMqActionListener implements RabbitMqActionListener {
     public RabbitMqResult handlerDeadLetter(RabbitMqMsg<?> msg) {
         try {
             Object data = msg.getData();
-            if (data instanceof JSONObject){
-                JSONObject eventJson = (JSONObject) data;
+            if (data instanceof JSONObject eventJson){
                 String eventType = eventJson.getStr("EventType");
                 log.info("【钉钉事件订阅】【异步消息队列】补偿操作:{}事件", eventType);
                 DingDingEventManager.compensateHandleEvent(eventType, eventJson);

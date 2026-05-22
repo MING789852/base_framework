@@ -1,10 +1,11 @@
 package com.xm.auth.domain.entity;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Date;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotNull;
-import javax.validation.constraints.Size;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 /**
@@ -102,5 +103,6 @@ public class TcUser implements Serializable {
      */
     private Date lastLoginTime;
 
+    @Serial
     private static final long serialVersionUID = 1L;
 }

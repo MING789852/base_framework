@@ -3,11 +3,12 @@ import {Column} from "element-plus/es/components/table-v2/src/types";
 import TableFnClass from "@/class/TableFnClass";
 import FormFnClass from "@/class/FormFnClass";
 import {CommonTableProp, useTableData} from "@/components/table/action";
-import {computed, reactive, ref, watch} from "vue";
+import {computed, FunctionalComponent, reactive, ref, watch} from "vue";
 import common from "@/utils/common";
 import {cloneDeep, isNullOrUnDef} from "@pureadmin/utils";
 import VirtualizedMergeRow from "@/components/table/virtualizedTable/virtualizedMergeRow.vue";
-import {SortBy,SortState,TableV2SortOrder} from 'element-plus'
+import {SortBy, SortState, TableV2SortOrder} from 'element-plus'
+import {TableV2CustomizedHeaderSlotParam} from "element-plus/lib/components";
 
 const props = withDefaults(defineProps<CommonTableProp>(), {
   version: () => 'v1',
@@ -23,9 +24,7 @@ const props = withDefaults(defineProps<CommonTableProp>(), {
   // action: 操作表  report: 查询报表
   tableType: () => 'action',
   // 默认统计值
-  summaryDefault: () => {
-    return {0: '合计'}
-  },
+  summaryDefault: () => ({}),
   // 忽略统字段
   ignoreSummaryPropList: () => [],
   // 行尾统计方法
@@ -76,8 +75,6 @@ const props = withDefaults(defineProps<CommonTableProp>(), {
   queryColumns: () => [],
   //查询组件是否显示在表头
   queryInHeader: () => true,
-  //列定义
-  columns: () => [],
   //字典表
   dictList: () => {
     return {}
@@ -99,6 +96,8 @@ const props = withDefaults(defineProps<CommonTableProp>(), {
   },
   rowColumnSpanAutoZero: () => false
 })
+
+const columns = defineModel<ColumnDefine[]>('columns', {required: false, default: []})
 const uploadMap = defineModel<Map<String, File>>('uploadMap', {required: false, default: new Map<String, File>()})
 const deleteFileIdList = defineModel<string[]>('deleteFileIdList', {required: false, default: []})
 const tableDataModel = defineModel<any []>('tableData', {
@@ -128,46 +127,39 @@ const {
   tableData: tableDataModel,
   query: queryModel,
   uploadMap: uploadMap,
-  deleteFileIdList: deleteFileIdList
+  deleteFileIdList: deleteFileIdList,
+  columns:columns
 })
 
 //行尾统计
 const summaryList = computed(() => {
-  return summaryMethod({columns: props.columns, data: tableData.value})
+  return summaryMethod({columns: columns.value, data: tableData.value})
 })
 //把level类型都拍成一级
-let indexColumns = computed(() => {
-  return common.columnsToIndexColumn(props.columns)
+const indexColumns = computed(() => {
+  return common.columnsToIndexColumn(columns.value)
 })
 const convertV2Columns = ref([])
-const getColumnWidth = (colIndex) => {
+const defaultColumWidth = computed(()=>{
+  return Math.max(props.tableWidth/indexColumns.value.length,100)
+})
+const getColumnWidth = (columnData:ColumnDefine) => {
   if (props.tableWidth === 0) {
     return 0
   }
-  let fixedWidth = 0
-  let fixedWidthCount = 0
-  indexColumns.value.forEach((value) => {
-    if (!isNullOrUnDef(value.width)) {
-      fixedWidth += parseInt(value.width)
-      fixedWidthCount = fixedWidthCount + 1
-    }
-  })
-  let remainWidth = (props.tableWidth - fixedWidth)
-  let remainCount = indexColumns.value.length - fixedWidthCount
-  let defaultColumWidth = Math.max(remainCount === 0 ? 0 : remainWidth / remainCount,100)
-  let colWidth = indexColumns.value[colIndex].width
-  return parseInt(colWidth ?? defaultColumWidth)
+  let colWidth = columnData.width??defaultColumWidth.value
+  return parseInt(colWidth)
 }
 const getRowHeight = () => {
   return props.tableType === 'action' ? 50 : 25
 }
 const rowHeight = getRowHeight()
-watch(() => [props.tableHeight, props.tableWidth,props.columns], () => {
+watch(() => [props.tableHeight, props.tableWidth,columns.value], () => {
   if (props.tableHeight !== 0 && props.tableWidth !== 0) {
     convertV2Columns.value = []
     indexColumns.value.forEach((value, index) => {
       let columnData = cloneDeep(value)
-      columnData.width=getColumnWidth(index)
+      columnData.width=getColumnWidth(columnData)
       columnData.minWidth=parseInt(value.minWidth ?? 0)
       columnData.align = value.align ?? 'center'
       columnData.key = value.prop
@@ -191,11 +183,10 @@ const rowClassNameV2Fn = (data: { row: any, rowIndex: number, columns?: Column[]
 const parentClass = () => {
   return 'parent'
 }
-
-const mergeZeroMap = ref({
+const mergeZeroMap = {
   rowSpanMap:{},
   colSpanMap:{}
-})
+}
 
 
 const sortState = ref<SortState>({
@@ -215,6 +206,89 @@ const onSort = (sortBy: SortBy) => {
   //descending
   props.tableFn.sortChange?.(data)
 }
+
+
+
+
+interface LevelDataProp{
+  maxLevelDeep:number //深度 0开始
+  levelColumnMap: Record<number,ColumnDefine[]> //key是深度 0 开始
+}
+const headerLevelData = (columns:ColumnDefine[], level:number,result:LevelDataProp) => {
+  if (!result.levelColumnMap[level]) {
+    result.levelColumnMap[level] = []
+  }
+  columns.forEach(col => {
+    result.levelColumnMap[level].push(col)
+    if (col.children && col.children.length > 0) {
+      headerLevelData(col.children, level + 1, result)
+    }
+  })
+  // 更新最大深度
+  if (level > result.maxLevelDeep) {
+    result.maxLevelDeep = level
+  }
+}
+const levelData = computed<LevelDataProp>(() => {
+  const result: LevelDataProp = {
+    maxLevelDeep: 0,
+    levelColumnMap: {}
+  }
+  if (columns.value && columns.value.length > 0) {
+    headerLevelData(columns.value, 0, result)
+  }
+  return result
+})
+const headerHeight = computed<number|number[]>(()=>{
+  let maxLevelDeep = levelData.value.maxLevelDeep
+  if (maxLevelDeep === 0) {
+    return getRowHeight()
+  }else {
+    return Array(maxLevelDeep+1).fill(getRowHeight())
+  }
+})
+const CustomizedHeader: FunctionalComponent<
+    TableV2CustomizedHeaderSlotParam
+> = ({ cells, columns, headerIndex }) => {
+  let maxLevelDeep = levelData.value.maxLevelDeep
+  if (headerIndex === maxLevelDeep){
+    if (cells){
+      cells.forEach((cell)=>{
+        cell.props.style.backgroundColor = 'var(--el-fill-color-light)';
+      })
+    }
+    return cells
+  }
+  const groupCells = [] as typeof cells
+  let levelColumns=levelData.value.levelColumnMap[headerIndex]??[]
+  levelColumns.forEach((column, columnIndex) => {
+    let children = column.children
+    let width = 0
+    let hasChildren = children && children.length > 0
+    let label = ''
+    if (hasChildren){
+       children.forEach((child, childIndex) => {
+         width = width+getColumnWidth(child)
+       })
+      label = column.label
+    }else {
+      width = getColumnWidth(column)
+      label = ''
+    }
+    groupCells.push(
+        <div
+            class="flex items-center justify-center custom-header-cell bg-[#c0c0c3] text-white"
+            role="columnheader"
+            style={{
+              width: `${width}px`
+            }}
+        >
+          {label}
+        </div>
+    )
+  })
+  return groupCells
+}
 </script>
 
 <template>
@@ -227,9 +301,12 @@ const onSort = (sortBy: SortBy) => {
       :height="tableHeight"
       :row-class="(data)=>rowClassNameV2Fn({row:data.rowData,rowIndex:data.rowIndex,columns:data.columns})"
       :row-height="rowHeight"
-      :header-height="rowHeight"
+      :header-height="headerHeight"
       @column-sort="onSort"
       fixed>
+    <template #header="props">
+      <customized-header v-bind="props" />
+    </template>
     <template #footer v-if="showSummary">
       <div :class="`w-full min-h-[${rowHeight}px] bg-[#409eff] flex flex-row`">
         <div
@@ -274,6 +351,7 @@ const onSort = (sortBy: SortBy) => {
   :deep(.el-table-v2__row) {
     border-bottom: none;
   }
+
   .footer-cell {
     height: 100%;
     display: flex;
@@ -293,6 +371,18 @@ const onSort = (sortBy: SortBy) => {
     &:last-child {
       border-right: none;
     }
+  }
+  :deep(.el-table-v2__header-cell){
+    border-right: 1px solid var(--el-border-color);
+  }
+  :deep(.el-table-v2__header-cell:last-child){
+    border-right: none;
+  }
+  :deep(.custom-header-cell){
+    border-right: 1px solid var(--el-border-color);
+  }
+  :deep(.custom-header-cell:last-child) {
+    border-right: none;
   }
 }
 </style>

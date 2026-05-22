@@ -10,12 +10,15 @@ import { ref, computed } from "vue";
 import { isFunction } from "@pureadmin/utils";
 import Fullscreen from "@iconify-icons/ri/fullscreen-fill";
 import ExitFullscreen from "@iconify-icons/ri/fullscreen-exit-fill";
+import i18nUtil from "@/utils/i18nUtil";
 
 const fullscreen = ref(false);
+
 
 const commonFooterButtons:Array<ButtonProps> = [
   {
     label: "取消",
+    i18nLocale:{en:'Cancel'},
     text: true,
     bg: true,
     btnClick: ({ dialog: { options, index } }) => {
@@ -30,6 +33,7 @@ const commonFooterButtons:Array<ButtonProps> = [
   },
   {
     label: "确定",
+    i18nLocale:{en:'Confirm'},
     type: "primary",
     text: true,
     bg: true,
@@ -44,12 +48,11 @@ const commonFooterButtons:Array<ButtonProps> = [
     }
   }
 ]
-
 const footerButtons = computed(() => {
   return (options: DialogOptions) => {
     return options?.footerButtons?.length > 0
-      ? [...commonFooterButtons,...options.footerButtons]
-      : commonFooterButtons;
+        ? [...commonFooterButtons,...options.footerButtons]
+        : commonFooterButtons;
   };
 });
 
@@ -152,7 +155,7 @@ function handleClose(
             })
           "
         >
-          {{ btn?.label }}
+          {{ i18nUtil.getI18NLocaleValue(btn?.label,btn?.i18nLocale) }}
         </el-button>
       </span>
     </template>

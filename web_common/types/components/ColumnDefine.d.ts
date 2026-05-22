@@ -8,6 +8,8 @@ declare global{
     prop?: string,
     // 标签
     label?: string,
+    // 国际化
+    i18nLocale?: I18NLocale,
     // 是否展示
     show?: boolean,
     // 固定列

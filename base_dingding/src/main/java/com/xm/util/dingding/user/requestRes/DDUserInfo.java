@@ -12,11 +12,8 @@ public class DDUserInfo {
     private Boolean sys;
     /**
      * 1：主管理员
-     *
      * 2：子管理员
-     *
      * 100：老板
-     *
      * 0：其他（如普通员工）
      */
     private Integer sys_level;

@@ -12,10 +12,18 @@ defineOptions({
 })
 
 interface Prop {
-  processId:string
+  //false：传processId
+  //true：传businessKey和businessType
+  useWithBusiness?:boolean
+  processId?:string,
+
+  businessKey?:string
+  businessType?:string
 }
 
-const prop = withDefaults(defineProps<Prop>(), {})
+const prop = withDefaults(defineProps<Prop>(), {
+  useWithBusiness:()=>false
+})
 
 const tableData = ref<any[]>([])
 const dictList = ref({
@@ -34,17 +42,21 @@ onMounted(()=>{
   refreshData()
 })
 
-const refreshData = () =>{
-  common.showGlobalLoading()
-  flowableApi.viewProcess(prop.processId).then((res:HttpResult)=>{
+const refreshData = async () =>{
+  let processId:string
+  if (prop.useWithBusiness){
+    let res:HttpResult=await common.handleRequestApi(flowableApi.getProcessIdByBusiness(prop.businessType,prop.businessKey))
+    processId = res.data
+  }else {
+    processId = prop.processId
+  }
+  common.handleRequestApi(flowableApi.viewProcess(processId)).then((res:HttpResult)=>{
     if (res.code === 200) {
       tableData.value = res.data.taskInfoVoList
       base64Image.value = 'data:image/png;base64,' + res.data.base64
     }else {
       message(res.msg,{type:'error'})
     }
-  }).finally(()=>{
-    common.closeGlobalLoading()
   })
 }
 const dictView =  (item:any,scope:any)=>{
@@ -56,7 +68,6 @@ const dictView =  (item:any,scope:any)=>{
   }
   return dictList.value[item.prop][data]
 }
-
 defineExpose({
   refreshData
 })

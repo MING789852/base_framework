@@ -6,26 +6,26 @@ import com.xm.annotation.IgnoreAuth;
 import com.xm.util.systemFront.SystemFrontTokenUtil;
 import com.xm.util.systemFront.params.VerifyTokenResult;
 import lombok.extern.slf4j.Slf4j;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.core.annotation.Order;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.lang.reflect.Method;
 
 @Slf4j
 @Order(2)
 public class SyncFrontInterceptor implements HandlerInterceptor {
     @Override
-    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+    public boolean preHandle(@NotNull HttpServletRequest request, @NotNull HttpServletResponse response, @NotNull Object handler) {
         // 如果不是映射到方法直接拒绝
-        if(!(handler instanceof HandlerMethod)){
+        if(!(handler instanceof HandlerMethod handlerMethod)){
             log.error("执行同步url拦截,url->{},失败->非映射方法", request.getRequestURI());
             return false;
         }
         // 判断是否直接放行
-        HandlerMethod handlerMethod=(HandlerMethod)handler;
         Method method=handlerMethod.getMethod();
         Class<?> controllerClass = handlerMethod.getBeanType();
         if (controllerClass.isAnnotationPresent(IgnoreAuth.class)) {

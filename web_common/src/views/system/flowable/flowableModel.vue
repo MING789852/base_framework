@@ -176,11 +176,12 @@ const checkProcIns = (his:boolean) => {
   procInsTableRef.value.getData()
 }
 const reSendApproveMsg = () => {
-  let selectTableData =  procInsTableRef.value.selectTableData
+  let selectTableData:any[] =  procInsTableRef.value.selectTableData
   if (selectTableData.length === 0) {
     return message('请选中数据后操作', {type: 'error'})
   }
-  common.handleRequestApi(flowableApi.reSendApproveMsg(selectTableData)).then(()=>{
+  let idList = selectTableData.map(item=>item.id)
+  common.handleRequestApi(flowableApi.reSendApproveMsg(idList)).then(()=>{
     message('操作成功', {type: 'success'})
   })
 }

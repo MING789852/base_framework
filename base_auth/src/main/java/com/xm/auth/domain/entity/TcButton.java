@@ -2,13 +2,15 @@ package com.xm.auth.domain.entity;
 
 import java.io.Serializable;
 import java.util.Date;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotNull;
-import javax.validation.constraints.Size;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import lombok.Data;
 
 /**
  * 用户
  */
+@Data
 public class TcButton implements Serializable {
     /**
     * 主键
@@ -69,84 +71,4 @@ public class TcButton implements Serializable {
     * 修改日期
     */
     private Date updateDate;
-
-    public String getId() {
-        return id;
-    }
-
-    public void setId(String id) {
-        this.id = id == null ? null : id.trim();
-    }
-
-    public String getRouterId() {
-        return routerId;
-    }
-
-    public void setRouterId(String routerId) {
-        this.routerId = routerId == null ? null : routerId.trim();
-    }
-
-    public String getButtonIcon() {
-        return buttonIcon;
-    }
-
-    public void setButtonIcon(String buttonIcon) {
-        this.buttonIcon = buttonIcon == null ? null : buttonIcon.trim();
-    }
-
-    public String getButtonCode() {
-        return buttonCode;
-    }
-
-    public void setButtonCode(String buttonCode) {
-        this.buttonCode = buttonCode == null ? null : buttonCode.trim();
-    }
-
-    public String getButtonName() {
-        return buttonName;
-    }
-
-    public void setButtonName(String buttonName) {
-        this.buttonName = buttonName == null ? null : buttonName.trim();
-    }
-
-    public Integer getJudgeEnable() {
-        return judgeEnable;
-    }
-
-    public void setJudgeEnable(Integer judgeEnable) {
-        this.judgeEnable = judgeEnable;
-    }
-
-    public String getCreateUser() {
-        return createUser;
-    }
-
-    public void setCreateUser(String createUser) {
-        this.createUser = createUser == null ? null : createUser.trim();
-    }
-
-    public Date getCreateDate() {
-        return createDate;
-    }
-
-    public void setCreateDate(Date createDate) {
-        this.createDate = createDate;
-    }
-
-    public String getUpdateUser() {
-        return updateUser;
-    }
-
-    public void setUpdateUser(String updateUser) {
-        this.updateUser = updateUser == null ? null : updateUser.trim();
-    }
-
-    public Date getUpdateDate() {
-        return updateDate;
-    }
-
-    public void setUpdateDate(Date updateDate) {
-        this.updateDate = updateDate;
-    }
 }

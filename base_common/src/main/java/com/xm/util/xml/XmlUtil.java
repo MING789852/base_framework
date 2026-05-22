@@ -12,7 +12,7 @@ import java.util.List;
 
 public class XmlUtil {
 
-    public static void main(String[] args) throws DocumentException {
+    public static void main(String[] args) {
 //        JSONObject jsonObject=convertXMLtoJSON("<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n" +
 //                "    <soap:Body>\n" +
 //                "        <ns1:doCreateWorkflowRequestResponse xmlns:ns1=\"webservices.services.weaver.com.cn\">\n" +
@@ -30,7 +30,7 @@ public class XmlUtil {
         JSONObject jsonObject=new JSONObject();
         if (rootElement!=null){
             String name=rootElement.getName();
-            jsonObject.put(name,recursionElement(rootElement));
+            jsonObject.set(name,recursionElement(rootElement));
         }
         return jsonObject;
     }
@@ -49,9 +49,9 @@ public class XmlUtil {
             String itemName=item.getName();
             if (CollectionUtils.isEmpty(item.elements())){
                 String itemText=item.getText();
-                jsonObject.put(itemName,itemText);
+                jsonObject.set(itemName,itemText);
             }else {
-                jsonObject.put(itemName,recursionElement(item));
+                jsonObject.set(itemName,recursionElement(item));
             }
         }
         return jsonObject;

@@ -1,8 +1,8 @@
 import {http} from "@/utils/http";
 
 class Api {
-    realDeleteFile = (data) => {
-        return http.get<any, HttpResult>("/file/realDeleteFile?id="+data)
+    selectByPage = (data) => {
+        return http.post<any, HttpResult>("/file/selectByPage", {data: data})
     }
 
     getIdAndFileMapping = (data) => {

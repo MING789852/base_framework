@@ -47,7 +47,7 @@ const tableButton = ref<CommonTableButton>({
 
 const clearCacheButton = ref(true)
 tableFn.initFn = () => {
-  reportApi.getConfig(props.reportType).then((res:HttpResult)=>{
+  common.handleRequestApi(reportApi.getConfig(props.reportType)).then((res:HttpResult)=>{
     if (res.code===200){
       //设置列配置字典
       columnConfigDictList.value =res.data.dictList
@@ -90,23 +90,15 @@ tableFn.exportExcelFn = () => {
     queryData: commonTableRef.value.query,
     reportType: props.reportType
   }
-  common.showGlobalLoading()
-  reportApi.exportExcel(data).then((res:any) => {
-    common.handleBlob(res)
-  }).catch(() => {
-    message('请求失败', {type: 'error'})
-  }).finally(() => {
-    common.closeGlobalLoading()
-  })
+  common.handleExportExcel(reportApi.exportExcel(data))
 }
 
 tableFn.getData = () => {
-  commonTableRef.value.loading = true
   let data = {
     reportType: props.reportType,
     queryData: commonTableRef.value.query
   }
-  reportApi.selectByPage(data).then((res:any) => {
+  common.handleRequestApi(reportApi.selectByPage(data)).then((res:any) => {
     let code = res.code
     let data = res.data
     let msg  = res.msg
@@ -120,8 +112,6 @@ tableFn.getData = () => {
     }
   }).catch(() => {
     message('请求失败',{type:'error'})
-  }).finally(() => {
-    commonTableRef.value.loading = false
   })
 }
 
@@ -138,6 +128,8 @@ const columnConfigData = ref({
   queryWithCondition: false,
   useCache: true
 })
+
+
 const columnConfigDictList = ref({})
 const showColumnsSelect = ref([])
 const queryColumnsSelect = ref([])
@@ -259,27 +251,6 @@ const deleteDictFn = (row,index) => {
   row['dictList'].splice(index,1)
 }
 
-const addColumnFn = (type:string) => {
-  if (type === columnConfigType.show){
-    columnConfigData.value.showColumns.push({})
-  }
-  if (type === columnConfigType.query){
-    columnConfigData.value.queryColumns.push({})
-  }
-}
-const deleteColumnFn = (type:string) => {
-  if (type === columnConfigType.show){
-    showColumnsSelect.value.forEach((value)=>{
-      common.removeListItem(columnConfigData.value.showColumns,value)
-    })
-  }
-  if (type === columnConfigType.query){
-    queryColumnsSelect.value.forEach((value)=>{
-      common.removeListItem(columnConfigData.value.queryColumns,value)
-    })
-  }
-}
-
 const handleColumnSelectionChange = (val: Array<Object>,type:string) => {
   if (type === columnConfigType.show){
     showColumnsSelect.value = val
@@ -289,54 +260,63 @@ const handleColumnSelectionChange = (val: Array<Object>,type:string) => {
   }
 }
 
+const addColumnFn = (type:string) => {
+  if (type === columnConfigType.show){
+    columnConfigData.value.showColumns.push({})
+  }
+  if (type === columnConfigType.query){
+    columnConfigData.value.queryColumns.push({})
+  }
+}
+
+function removeColumnFromList(list: ColumnDefine[], deleteList: ColumnDefine[]): ColumnDefine[] {
+  if (common.isEmptyArr(deleteList)) {
+    return list;
+  }
+  return list.reduce((acc: ColumnDefine[], item) => {
+    // 如果当前项匹配，跳过不加入结果
+    if (deleteList.includes(item)) {
+      return acc;
+    }
+    // 如果有children，递归处理
+    if (item.children && item.children.length > 0) {
+      item.children = removeColumnFromList(item.children, deleteList);
+    }
+    acc.push(item);
+    return acc;
+  }, []);
+}
+
+const deleteColumnFn = (type:string) => {
+  if (type === columnConfigType.show){
+    columnConfigData.value.showColumns = removeColumnFromList(columnConfigData.value.showColumns,showColumnsSelect.value)
+  }
+  if (type === columnConfigType.query){
+    queryColumnsSelect.value.forEach((value)=>{
+      common.removeListItem(columnConfigData.value.queryColumns,value)
+    })
+  }
+}
+
 const delShowColumn = (row,index) => {
-  let tableDataProp=columnConfigData.value.showColumns
-  tableDataProp.splice(index,1)
-}
-const upShowColumn = (row,index) => {
-  let upIndex = index-1
-  if (upIndex<0){
-    return
-  }
-  let tableDataProp=columnConfigData.value.showColumns
-  let currentItem=tableDataProp[index]
-  tableDataProp[index]=tableDataProp[upIndex]
-  tableDataProp[upIndex]=currentItem
-}
-const downShowColumn = (row,index) => {
-  let downIndex = index+1
-  let tableDataProp=columnConfigData.value.showColumns
-  if (downIndex>tableDataProp.length-1){
-    return
-  }
-  let currentItem=tableDataProp[index]
-  tableDataProp[index]=tableDataProp[downIndex]
-  tableDataProp[downIndex]=currentItem
+  columnConfigData.value.showColumns=removeColumnFromList(columnConfigData.value.showColumns, [row])
 }
 
 const delQueryColumn = (row,index) => {
-  let tableDataProp=columnConfigData.value.queryColumns
-  tableDataProp.splice(index,1)
+  columnConfigData.value.queryColumns.splice(index,1)
 }
-const upQueryColumn = (row,index) => {
-  let upIndex = index-1
-  if (upIndex<0){
+
+const addChildrenShowColumn = (row:ColumnDefine,index) => {
+  if (row.type!==ColumnTypeEnum.LEVEL){
+    message('请选择层级字段后再添加子字段',{type:'error'})
     return
   }
-  let tableDataProp=columnConfigData.value.queryColumns
-  let currentItem=tableDataProp[index]
-  tableDataProp[index]=tableDataProp[upIndex]
-  tableDataProp[upIndex]=currentItem
-}
-const downQueryColumn = (row,index) => {
-  let downIndex = index+1
-  let tableDataProp=columnConfigData.value.queryColumns
-  if (downIndex>tableDataProp.length-1){
-    return
+  let children=row.children
+  if (common.isEmptyArr(children)){
+    children = []
   }
-  let currentItem=tableDataProp[index]
-  tableDataProp[index]=tableDataProp[downIndex]
-  tableDataProp[downIndex]=currentItem
+  children.push({})
+  row.children=children
 }
 
 
@@ -352,13 +332,13 @@ defineExpose({
   <commonTable ref="commonTableRef" :columns="columns" :queryColumns="queryColumns" tableType="report"
                :query-in-header="columnConfigData.queryInHeader"
                :query-in-header-with-condition="columnConfigData.queryInHeaderWithCondition"
-               :query-with-condition="columnConfigData.queryWithCondition"
+               :query-with-condition="columnConfigData.queryWithCondition" :show-selection="false"
                :dictList="dictList" :api="reportApi" :tableFn="tableFn" :queryTemplate="queryTemplate"
                :table-button="tableButton" :border="true">
     <template #button_end>
       <slot name="button_start"/>
       <el-button v-if="clearCacheButton" style="font-weight: bold" size="small" type="primary" @click="clearDataCache">清空数据缓存</el-button>
-      <el-button v-if="common.authRoleCode(['systemManager'])||common.authUserCode(['admin'])"  style="font-weight: bold" size="small" type="primary" @click="openColumnConfig">列配置</el-button>
+      <el-button v-if="common.authRoleCode(['systemManager'])||common.authUserCode(['admin'])"  style="font-weight: bold" size="small" type="primary" @click="openColumnConfig">表配置</el-button>
       <slot name="button_end"/>
     </template>
 
@@ -504,15 +484,22 @@ defineExpose({
               <el-table
                   element-loading-text="加载中..."
                   :data="columnConfigData.showColumns"
+                  row-key="prop"
                   stripe
-                  @selection-change="(val)=>handleColumnSelectionChange(val,columnConfigType.show)">
+                  @selection-change="(val)=>handleColumnSelectionChange(val,columnConfigType.show)"
+                  default-expand-all
+              >
                 <el-table-column type="selection" width="55"  fixed/>
+                <el-table-column header-align="center" align="center" label="层级" width="100">
+                  <template #default="scope">
+                    |__
+                  </template>
+                </el-table-column>
                 <el-table-column header-align="center" align="center" label="操作" width="120">
                   <template #default="scope">
                     <div class="flex gap-2" style="font-size: 12px">
                       <el-link :underline="'never'" type="primary" class="text-nowrap" @click="delShowColumn(scope.row,scope.$index)">删除</el-link>
-                      <el-link :underline="'never'" type="primary" class="text-nowrap" @click="upShowColumn(scope.row,scope.$index)">上移</el-link>
-                      <el-link :underline="'never'" type="primary" class="text-nowrap" @click="downShowColumn(scope.row,scope.$index)">下移</el-link>
+                      <el-link :underline="'never'" type="primary" class="text-nowrap" @click="addChildrenShowColumn(scope.row,scope.$index)">新增子项</el-link>
                     </div>
                   </template>
                 </el-table-column>
@@ -567,8 +554,6 @@ defineExpose({
                   <template #default="scope">
                     <div class="flex gap-2" style="font-size: 12px">
                       <el-link :underline="'never'" type="primary" class="text-nowrap" @click="delQueryColumn(scope.row,scope.$index)">删除</el-link>
-                      <el-link :underline="'never'" type="primary" class="text-nowrap" @click="upQueryColumn(scope.row,scope.$index)">上移</el-link>
-                      <el-link :underline="'never'" type="primary" class="text-nowrap" @click="downQueryColumn(scope.row,scope.$index)">下移</el-link>
                     </div>
                   </template>
                 </el-table-column>

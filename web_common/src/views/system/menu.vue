@@ -4,13 +4,13 @@
       <div style="display: flex;justify-content: space-between">
         <el-button-group>
           <template v-if="judgeComponent">
-            <el-button class="font-bold" size="small" type="primary" @click="closeFn">关闭</el-button>
-            <el-button class="font-bold" size="small" type="primary" @click="checkFn">保存</el-button>
-            <el-button class="font-bold" size="small" type="primary" @click="refreshFn">刷新</el-button>
+            <el-button class="font-bold" size="small" type="primary" @click="closeFn">{{$t('commonButtons.closeFn')}}</el-button>
+            <el-button class="font-bold" size="small" type="primary" @click="checkFn">{{$t('commonButtons.saveFn')}}</el-button>
+            <el-button class="font-bold" size="small" type="primary" @click="refreshFn">{{$t('commonButtons.refreshFn')}}</el-button>
           </template>
           <template v-else>
-            <el-button class="font-bold" size="small" type="primary" @click="addData(null,0)">新增</el-button>
-            <el-button class="font-bold" size="small" type="primary" @click="refreshFn">刷新</el-button>
+            <el-button class="font-bold" size="small" type="primary" @click="addData(null,0)">{{$t('commonButtons.addFn')}}</el-button>
+            <el-button class="font-bold" size="small" type="primary" @click="refreshFn">{{$t('commonButtons.refreshFn')}}</el-button>
           </template>
         </el-button-group>
 
@@ -43,10 +43,11 @@
                 <span class="custom-tree-node">
                   <span>{{ node.label }}</span>
                   <span v-if="!judgeComponent">
-                    <a v-if="data.level===0" style="color: #409EFF" @click.stop="addData(data, 1)"> 新增 </a>
-                    <a v-if="data.level===1" style="color: #409EFF" @click.stop="checkRouterAction(node, data)"> 查看</a>
-                    <a style="color: #409EFF;margin-left: 8px" @click.stop="updateData(node, data)"> 修改 </a>
-                    <a style="color: #409EFF;margin-left: 8px" @click.stop="removeData(node, data)"> 删除 </a>
+                    <a v-if="data.level===0" style="color: #409EFF" @click.stop="addData(data, 1)"> {{$t('commonButtons.addFn')}} </a>
+                    <a v-if="data.level===1" style="color: #409EFF" @click.stop="checkRouterAction(node, data)"> {{$t('commonButtons.viewFn')}}</a>
+                    <a style="color: #409EFF;margin-left: 8px" @click.stop="updateData(node, data)"> {{$t('commonButtons.editFn')}} </a>
+                    <a style="color: #409EFF;margin-left: 8px" @click.stop="removeData(node, data)"> {{$t('commonButtons.deleteFn')}} </a>
+                    <a style="color: #409EFF;margin-left: 8px" @click.stop="i18nAction(node, data)"> i18n </a>
                   </span>
                 </span>
                 </template>
@@ -61,18 +62,18 @@
                         :show-page="false" :show-selection="false">
             <template #header_left>
               <el-button-group>
-                <el-button size="small" type="primary" @click="addRouterAction">新增</el-button>
-                <el-button size="small" type="primary" @click="refreshRouterActionTable">刷新</el-button>
-                <el-button size="small" type="primary" @click="copyRouterAction">复制</el-button>
-                <el-button size="small" type="primary" @click="pasteRouterAction">粘贴</el-button>
+                <el-button size="small" type="primary" @click="addRouterAction">{{$t('commonButtons.addFn')}}</el-button>
+                <el-button size="small" type="primary" @click="refreshRouterActionTable">{{$t('commonButtons.refreshFn')}}</el-button>
+                <el-button size="small" type="primary" @click="copyRouterAction">{{$t('commonButtons.copyFn')}}</el-button>
+                <el-button size="small" type="primary" @click="pasteRouterAction">{{$t('commonButtons.pasteFn')}}</el-button>
               </el-button-group>
             </template>
 
             <template #column>
-              <el-table-column header-align="center" align="center" label="操作" >
+              <el-table-column header-align="center" align="center" :label="$t('common.operation')" >
                 <template #default="scope">
-                  <a style="cursor: pointer;color: #409EFF" @click="updateRouterAction(scope.row)">修改</a>
-                  <a style="cursor: pointer;color: #409EFF;margin-left: 8px" @click="deleteRouterAction(scope.row)">删除</a>
+                  <a style="cursor: pointer;color: #409EFF" @click="updateRouterAction(scope.row)">{{$t('commonButtons.editFn')}}</a>
+                  <a style="cursor: pointer;color: #409EFF;margin-left: 8px" @click="deleteRouterAction(scope.row)">{{$t('commonButtons.deleteFn')}}</a>
                 </template>
               </el-table-column>
             </template>
@@ -85,7 +86,6 @@
 
 <script setup lang="tsx">
 import {onMounted, ref, useTemplateRef} from "vue";
-import {message} from "@/utils/message";
 import systemMenuApi from "@/api/systemMenuApi";
 import {ElTree} from "element-plus";
 import QueryTypeEnum from "@/enums/QueryTypeEnum";
@@ -97,6 +97,7 @@ import CardContainer from "@/components/CardContainer/CardContainer.vue";
 import FlexFullScrollContainer from "@/components/FlexFullScrollContainer/FlexFullScrollContainer.vue";
 import CommonTable from "@/components/table/commonTable.vue";
 import TableFnClass from "@/class/TableFnClass";
+import {locales} from "@/plugins/i18n";
 defineOptions({
   name: "system-dept"
 });
@@ -119,24 +120,24 @@ const treeData = ref<Array<any>>([]);
 const loading = ref(false);
 const detailData = ref({})
 const detailChildrenColumns:Array<DetailColumnDefine> = [
-  {prop: 'parentId', label: '父菜单', type: QueryTypeEnum.OPTION},
-  {prop: "name", label: "CODE", type: QueryTypeEnum.INPUT, placeholder: '必填'},
-  {prop: "path", label: "URL", type: QueryTypeEnum.INPUT, placeholder: '必填'},
-  {prop: "title", label: "标题", type: QueryTypeEnum.INPUT, placeholder: '必填'},
-  {prop: "component", label: "组件路径", type: QueryTypeEnum.INPUT, placeholder: '必填，例如/views/system/user.vue'},
-  {prop: "redirect", label: "重定向", type: QueryTypeEnum.INPUT, placeholder: '选填，重定向url'},
-  {prop: "judgePublic", label: "公开", type: QueryTypeEnum.OPTION, placeholder: '选填，默认为false'},
-  {prop: "showLink", label: "显示菜单", type: QueryTypeEnum.OPTION, placeholder: '选填，默认为true'},
-  {prop: "keepAlive", label: "缓存组件", type: QueryTypeEnum.OPTION, placeholder: '选填，默认为true'},
-  {prop: "hiddenTag", label: "隐藏标签页", type: QueryTypeEnum.OPTION, placeholder: '选填，默认为false'},
-  {prop: "fullscreen", label: "全屏展示", type: QueryTypeEnum.OPTION, placeholder: '选填，默认为false'}
+  {prop: 'parentId', label: '父路由',i18nLocale:{en:'Parent Route'}, type: QueryTypeEnum.OPTION},
+  {prop: "name", label: "路由编码", i18nLocale:{en:'Route Code'}, type: QueryTypeEnum.INPUT, placeholder: '必填'},
+  {prop: "path", label: "路由URL", i18nLocale:{en:'Route URL'}, type: QueryTypeEnum.INPUT, placeholder: '必填'},
+  {prop: "title", label: "路由标题", i18nLocale:{en:'Route Title'}, type: QueryTypeEnum.INPUT, placeholder: '必填'},
+  {prop: "component", label: "组件路径", i18nLocale:{en:'Component Path'}, type: QueryTypeEnum.INPUT, placeholder: '必填，例如/views/system/user.vue'},
+  {prop: "redirect", label: "重定向", i18nLocale:{en:'Redirect'}, type: QueryTypeEnum.INPUT, placeholder: '选填，重定向url'},
+  {prop: "judgePublic", label: "公开", i18nLocale:{en:'Public'}, type: QueryTypeEnum.OPTION, placeholder: '选填，默认为false'},
+  {prop: "showLink", label: "显示菜单", i18nLocale:{en:'Show'}, type: QueryTypeEnum.OPTION, placeholder: '选填，默认为true'},
+  {prop: "keepAlive", label: "缓存组件", i18nLocale:{en:'Cache'}, type: QueryTypeEnum.OPTION, placeholder: '选填，默认为true'},
+  {prop: "hiddenTag", label: "隐藏标签页", i18nLocale:{en:'Hidden Tab'}, type: QueryTypeEnum.OPTION, placeholder: '选填，默认为false'},
+  {prop: "fullscreen", label: "全屏展示", i18nLocale:{en:'Fullscreen'}, type: QueryTypeEnum.OPTION, placeholder: '选填，默认为false'}
 ];
 const detailParentColumns:Array<DetailColumnDefine> = [
-  {prop: "rankInt", label: "排序", type: QueryTypeEnum.INPUT, placeholder: '数字,值越小越靠前'},
-  {prop: "icon", label: "图标", type: QueryTypeEnum.INPUT, placeholder: '选填,默认ri:information-line'},
-  {prop: "name", label: "CODE", type: QueryTypeEnum.INPUT, placeholder: '必填'},
-  {prop: "path", label: "URL", type: QueryTypeEnum.INPUT, placeholder: '必填'},
-  {prop: "title", label: "标题", type: QueryTypeEnum.INPUT, placeholder: '必填'}
+  {prop: "rankInt", label: "排序",i18nLocale:{en:'Rank'}, type: QueryTypeEnum.INPUT, placeholder: '数字,值越小越靠前'},
+  {prop: "icon", label: "图标", i18nLocale:{en:'Icon'}, type: QueryTypeEnum.INPUT, placeholder: '选填,默认ri:information-line'},
+  {prop: "name", label: "路由编码", i18nLocale:{en:'Code'}, type: QueryTypeEnum.INPUT, placeholder: '必填'},
+  {prop: "path", label: "路由URL", i18nLocale:{en:'Route URL'}, type: QueryTypeEnum.INPUT, placeholder: '必填'},
+  {prop: "title", label: "路由标题", i18nLocale:{en:'Route Title'}, type: QueryTypeEnum.INPUT, placeholder: '必填'}
 ];
 const defaultDict = {
   true: 'true',
@@ -156,9 +157,9 @@ const dictList = ref({
 })
 
 const columns=ref<ColumnDefine[]>([
-  {label: "操作编码", prop: "actionCode", query: false, type: ColumnTypeEnum.COMMON},
-  {label: "操作名称",prop: "actionName",query: false, type: ColumnTypeEnum.COMMON},
-  {label: "操作类型",prop: "actionType",query: false, type: ColumnTypeEnum.DICT_COMMON}
+  {label: "操作编码", prop: "actionCode",i18nLocale:{en:'Route Action Code'}, query: false, type: ColumnTypeEnum.COMMON},
+  {label: "操作名称",prop: "actionName",i18nLocale:{en:'Route Action Name'},query: false, type: ColumnTypeEnum.COMMON},
+  {label: "操作类型",prop: "actionType",i18nLocale:{en:'Route Action Type'},query: false, type: ColumnTypeEnum.DICT_COMMON}
 ])
 const tableFn = new TableFnClass()
 const tableButton = ref<CommonTableButton>({
@@ -213,18 +214,18 @@ const copyRouterAction = () => {
     })
   }
   common.copyText(JSON.stringify(copyList))
-  message('已复制到粘贴板',{type:'success'})
+  common.showMsgTip('customize',{msg:'已复制到粘贴板',type:'warning'})
 }
 const pasteRouterAction = () => {
   let columns: Array<DetailColumnDefine> = [
-    {prop: 'json', label: 'JSON配置',type: QueryTypeEnum.AREA_INPUT,placeholder:'此处粘贴'},
+    {prop: 'json', label: 'JSON配置文本',i18nLocale:{en:'JSON Config Text'},type: QueryTypeEnum.AREA_INPUT,placeholder:'此处粘贴'},
   ]
   let params:OpenInputDialogDefine = {
     columns: columns,
     callBack: (result) => {
       let json = result.data.json
       if (common.isStrBlank(json)){
-        message('请输入JSON配置', { type: 'error' })
+        common.showMsgTip('customize',{msg:'请输入JSON配置',type:'warning'})
         return
       }
       let dataList:RouterAction[] = JSON.parse(json)
@@ -240,17 +241,16 @@ const requestRouterActionApi = (dataList:any[],callBack:()=>void) => {
     router:currentRouter.value,
     routerActionList:dataList
   }
-  common.handleRequestApi(systemRouterActionApi.saveRouterActionData(data)).then(()=>{
-    message('操作成功',{type:'success'})
+  common.handleRequestApi(systemRouterActionApi.saveRouterActionData(data),{showSuccessMsg:true}).then(()=>{
     refreshRouterActionTable()
     callBack?.()
   })
 }
 const addOrUpdateRouterAction = (row:any) => {
   const routerActionColumns:Array<DetailColumnDefine> = [
-    {label: "操作编码", prop: "actionCode", type: QueryTypeEnum.INPUT, placeholder: '必填，一个路由内唯一'},
-    {label: "操作名称",prop: "actionName", type: QueryTypeEnum.INPUT, placeholder: '选填,默认空字符串'},
-    {label: "操作类型",prop: "actionType", type: QueryTypeEnum.OPTION, placeholder: '选填,默认按钮'},
+    {label: "操作编码", prop: "actionCode",i18nLocale:{en:'Route Action Code'}, type: QueryTypeEnum.INPUT, placeholder: '必填，一个路由内唯一'},
+    {label: "操作名称",prop: "actionName",i18nLocale:{en:'Route Action Name'}, type: QueryTypeEnum.INPUT, placeholder: '选填,默认空字符串'},
+    {label: "操作类型",prop: "actionType",i18nLocale:{en:'Route Action Type'}, type: QueryTypeEnum.OPTION, placeholder: '选填,默认按钮'},
   ];
   let defaultValue = ref(row)
   let params:OpenInputDialogDefine = {
@@ -272,8 +272,7 @@ const updateRouterAction = (row:any) => {
   addOrUpdateRouterAction(row)
 }
 const deleteRouterAction = (row:any) => {
-  common.handleRequestApi(systemRouterActionApi.deleteRouterActionData([row])).then(()=>{
-    message('操作成功',{type:'success'})
+  common.handleRequestApi(systemRouterActionApi.deleteRouterActionData([row]),{showSuccessMsg:true}).then(()=>{
     refreshRouterActionTable()
   })
 }
@@ -297,16 +296,32 @@ const addData = (parentRouter, level:number) => {
         parentRouter: parentRouter,
         addRouter: result.data
       }
-      systemMenuApi.addRouter(data).then((res:any)=>{
-        if (res.code === 200) {
-          message('新增成功',{type:'success'})
-          getData()
-          result.done()
-        } else {
-          message(res.msg,{type:'error'})
-        }
-      }).catch(e => {
-        message(e,{type:'error'})
+      common.handleRequestApi(systemMenuApi.addRouter(data),{showSuccessMsg:true}).then(()=>{
+        getData()
+        result.done()
+      })
+    }
+  }
+  common.openInputDialog(params)
+}
+const i18nAction = (node, data) => {
+  const actionColumns:Array<DetailColumnDefine> = [
+    {label: '名称', prop: 'title', type: QueryTypeEnum.INPUT,disabled: true}
+  ]
+  Object.values(locales).forEach((locale) => {
+    actionColumns.push({label: locale, prop: locale, type: QueryTypeEnum.INPUT})
+  })
+  let i18nLocale = JSON.parse(data['i18nLocale']??'{}')
+  i18nLocale['title'] = data.title
+  let params:OpenInputDialogDefine = {
+    columns: actionColumns,
+    dictMapping: dictList,
+    defaultValue: i18nLocale,
+    callBack: (result) => {
+      data['i18nLocale'] = JSON.stringify(result.data)
+      common.handleRequestApi(systemMenuApi.updateRouter(data),{showSuccessMsg:true}).then(()=>{
+        getData()
+        result.done()
       })
     }
   }
@@ -314,15 +329,8 @@ const addData = (parentRouter, level:number) => {
 }
 const removeData = (node, data) => {
   showDialog('是否删除').then(()=>{
-    systemMenuApi.deleteRouter([data]).then((res:any)=>{
-      if (res.code === 200) {
-        message('操作成功',{type:'success'})
-        getData()
-      } else {
-        message(res.msg,{type:'error'})
-      }
-    }).catch(e => {
-      message(e,{type:'error'})
+    common.handleRequestApi(systemMenuApi.deleteRouter([data]),{showSuccessMsg:true}).then(()=>{
+      getData()
     })
   })
 }
@@ -346,16 +354,9 @@ const updateData = (node, data) => {
     dictMapping: dictList,
     defaultValue:detailData,
     callBack: (result) => {
-      systemMenuApi.updateRouter(result.data).then((res:any)=>{
-        if (res.code === 200) {
-          message('修改成功',{type:'success'})
-          getData()
-          result.done()
-        } else {
-          message(res.msg,{type:'error'})
-        }
-      }).catch(e => {
-        message(e,{type:'error'})
+      common.handleRequestApi(systemMenuApi.updateRouter(result.data),{showSuccessMsg:true}).then(()=>{
+        getData()
+        result.done()
       })
     }
   }
@@ -369,14 +370,8 @@ const getData = () => {
   }else {
     dataPromise = systemMenuApi.getRouterList()
   }
-  dataPromise.then((res:any) => {
-    if (res.code === 200) {
-      treeData.value = res.data
-    } else  {
-      message(res.msg,{type:'error'})
-    }
-  }).catch(() => {
-    message('请求失败',{type:'error'})
+  common.handleRequestApi(dataPromise).then((res) => {
+    treeData.value = res.data
   }).finally(() => {
     loading.value = false
   })
@@ -395,7 +390,7 @@ const checkFn = () => {
   let data = treeRef.value.getCheckedNodes(false)
   if (props.multiCheck===false){
     if (data.length !== 1) {
-      return message('请选中一条数据')
+      return common.showMsgTip('selectOneAction')
     }
   }
   props.receiveFn(data)

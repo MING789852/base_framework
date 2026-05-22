@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import TableFnClass from "@/class/TableFnClass";
-import {computed} from "vue";
+import {computed, ref} from "vue";
 import ColumnTypeEnum from "@/enums/ColumnTypeEnum";
 import {isNullOrUnDef} from "@pureadmin/utils";
 import EditInput from "@/components/EditInput/editInput.vue";
@@ -28,7 +28,7 @@ interface Props{
   size?:"" | "default" | "small" | "large",
   item: ColumnDefine,
   dictList: any,
-  dictTagMapping?: any,
+  dictTagMapping?: DictTagMapping,
   tableFn?:TableFnClass
   scope?:Scope
 }
@@ -92,6 +92,7 @@ const getValueOrNullByDic=(row:any,dictProp:string,rowProp:string)=>{
     }
   }
 }
+const allowTagTypeList = ['primary','success','info','warning','danger']
 const getTagType=(row:any,prop:string)=>{
   let tagObj:DictTag=getValueOrNullByDic(row,prop + 'Tag',prop)
   if (tagObj==null){
@@ -101,11 +102,33 @@ const getTagType=(row:any,prop:string)=>{
       return 'primary'
     }
     let type = mapping[row[prop]]
-    return type??'primary'
+    if (typeof type === 'string' &&allowTagTypeList.includes(type)){
+      return type
+    }else {
+      return 'primary'
+    }
   }else {
     return tagObj.type
   }
 }
+const getTagStyle = (row:any,prop:string)=>{
+  let tagObj:DictTag=getValueOrNullByDic(row,prop + 'Tag',prop)
+  if (tagObj==null){
+    let mapping=props.dictTagMapping[prop]
+    if (isNullOrUnDef(mapping)){
+      return {}
+    }
+    let tagStyle = mapping[row[prop]]
+    if (typeof tagStyle === 'string' &&allowTagTypeList.includes(tagStyle)){
+      return {}
+    }else {
+      return tagStyle
+    }
+  }else {
+    return tagObj.style
+  }
+}
+
 const showTag=(row:any,prop:string)=>{
   if (!isNullOrUnDef(props.dictTagMapping[prop])){
     return true
@@ -152,6 +175,17 @@ const clickLink = (prop:string,rowIndex: number,row:any) => {
 
 const canEditFn = (row:any,rowIndex:number,prop:string)=>{
   return props?.tableFn?.editAction?.canEditFn?.(row,rowIndex,prop)??true
+}
+
+const judgeRemoteFn = (row:any,prop:string)=>{
+  return props.tableFn?.optionAction?.judgeRemoteFn?.(row,prop)??false
+}
+const remoteOptionLoading = ref(false)
+const remoteFn = (row:any,prop:string,query:string)=>{
+  props.tableFn?.optionAction?.remoteFn?.(row,prop,query,remoteOptionLoading)
+}
+const optionChangeFn = (row:any,prop:string,val:any)=>{
+  props.tableFn?.optionAction?.optionChangeFn?.(row,prop,val)
 }
 </script>
 
@@ -239,17 +273,21 @@ const canEditFn = (row:any,rowIndex:number,prop:string)=>{
     </template>
     <!-- 选择器-->
     <template v-else-if="[ColumnTypeEnum.OPTION,ColumnTypeEnum.MULTIPLE_OPTION].includes(item.type)">
-      <el-select v-model="scope.row[item.prop]" :size="size"
+      <el-select-v2 v-model="scope.row[item.prop]" :size="size"
                  :multiple="ColumnTypeEnum.MULTIPLE_OPTION===item.type"
-                 clearable filterable
-                 :disabled="!canEditFn(scope.row,scope.$index,item.prop)">
-        <el-option
-            v-for="(value,key) in dictMapping[item.prop]"
-            :key="key"
-            :label="value"
-            :value="key"
-        />
-      </el-select>
+                 :options="common.getOptionsByDictMapping(dictMapping[item.prop])"
+                 clearable filterable :loading="remoteOptionLoading"
+                 :disabled="!canEditFn(scope.row,scope.$index,item.prop)"
+                  :remote="judgeRemoteFn(scope.row,item.prop)"
+                  :remote-method="query => remoteFn(scope.row,item.prop,query)"
+                  @change="val => optionChangeFn(scope.row,item.prop,val)">
+<!--        <el-option-->
+<!--            v-for="(value,key) in dictMapping[item.prop]"-->
+<!--            :key="key"-->
+<!--            :label="value"-->
+<!--            :value="key"-->
+<!--        />-->
+      </el-select-v2>
     </template>
     <!-- 输入框-->
     <template v-else-if="[ColumnTypeEnum.INPUT,ColumnTypeEnum.AREA_INPUT].includes(item.type)">
@@ -294,7 +332,8 @@ const canEditFn = (row:any,rowIndex:number,prop:string)=>{
     </template>
     <!-- 标签字典-->
     <template v-else-if="item.type === ColumnTypeEnum.DICT_TAG">
-      <el-tag v-if="showTag(scope.row,item.prop)" :type="getTagType(scope.row,item.prop)">{{getValueByDic(scope.row,item.prop)}}</el-tag>
+      <el-tag v-if="showTag(scope.row,item.prop)"
+              :type="getTagType(scope.row,item.prop)" :style="getTagStyle(scope.row,item.prop)">{{getValueByDic(scope.row,item.prop)}}</el-tag>
     </template>
     <!-- 普通链接-->
     <template v-else-if="item.type === ColumnTypeEnum.COMMON_LINK">

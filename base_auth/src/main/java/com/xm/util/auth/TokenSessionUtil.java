@@ -11,10 +11,11 @@ import com.xm.consts.SessionAttr;
 import com.xm.util.auth.enums.TokenKeyEnum;
 import com.xm.util.auth.params.SessionMappingData;
 import com.xm.util.cache.CacheUtil;
+import com.xm.util.http.HttpRequestUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.session.Session;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -36,8 +37,7 @@ public class TokenSessionUtil {
         if (roleObjList==null){
             return new ArrayList<>();
         }
-        if (roleObjList instanceof List){
-            List<?> list= (List<?>) roleObjList;
+        if (roleObjList instanceof List<?> list){
             return BeanUtil.copyToList(list,TcRole.class);
         }else {
             return new ArrayList<>();

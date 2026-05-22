@@ -1,8 +1,9 @@
 package com.xm.core.rabbitmq;
 
+import com.xm.util.rabbitmq.RabbitMqRegister;
+
 public interface RabbitMqService{
-    void deleteDirectListener(String queueName, String exchangeName, String routingKey);
-    void addDirectListener(String queueName, String exchangeName, String routingKey, RabbitMqActionListener listener);
-    void addDirectListener(String queueName, String exchangeName, String routingKey, RabbitMqActionListener listener,RabbitMqParams  params);
+    void deleteListener(String queueName, String exchangeName, String routingKey);
+    void addListener(RabbitMqRegister register);
     void convertAndSend(String exchangeName, String routingKey, RabbitMqMsg<?> msg);
 }

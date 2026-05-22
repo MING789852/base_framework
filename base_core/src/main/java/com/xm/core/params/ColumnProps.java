@@ -6,15 +6,25 @@ import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
 import java.util.List;
+import java.util.Map;
 
 @Data
 @NoArgsConstructor
 public class ColumnProps implements Serializable {
 
+
     public ColumnProps(String label, String prop) {
         this.label = label;
         this.prop = prop;
         this.type = ColumnPropsType.COMMON;
+        this.show = true;
+    }
+
+    public ColumnProps(String label, String prop,I18nLocale i18nLocale) {
+        this.label = label;
+        this.prop = prop;
+        this.type = ColumnPropsType.COMMON;
+        this.i18nLocale = i18nLocale;
         this.show = true;
     }
 
@@ -24,6 +34,32 @@ public class ColumnProps implements Serializable {
         this.type = type;
         this.show = true;
     }
+
+    public ColumnProps(String label, String prop, String type,I18nLocale i18nLocale) {
+        this.label = label;
+        this.prop = prop;
+        this.type = type;
+        this.show = true;
+        this.i18nLocale = i18nLocale;
+    }
+
+    public ColumnProps(String label, String prop, String type,String width) {
+        this.label = label;
+        this.prop = prop;
+        this.type = type;
+        this.show = true;
+        this.width = width;
+    }
+
+    public ColumnProps(String label, String prop, String type,String width,I18nLocale i18nLocale) {
+        this.label = label;
+        this.prop = prop;
+        this.type = type;
+        this.show = true;
+        this.width = width;
+        this.i18nLocale = i18nLocale;
+    }
+
 
     public ColumnProps(String label, String prop, String type,List<ColumnProps> children) {
         this.label = label;
@@ -38,14 +74,6 @@ public class ColumnProps implements Serializable {
         this.prop = prop;
         this.type = type;
         this.show = show;
-    }
-
-    public ColumnProps(String label, String prop, String type,String width) {
-        this.label = label;
-        this.prop = prop;
-        this.type = type;
-        this.show = true;
-        this.width = width;
     }
 
     public ColumnProps(String label, String prop, String type,String width,boolean fixed) {
@@ -79,9 +107,9 @@ public class ColumnProps implements Serializable {
     }
 
     /*
-        动态列：必填
-        excel生成：必填
-         */
+    动态列：必填
+    excel生成：必填
+     */
     private String label;
     /*
     动态列：必填
@@ -93,6 +121,11 @@ public class ColumnProps implements Serializable {
     excel生成：选填
      */
     private Boolean show;
+    /*
+    动态列：选填
+    excel生成：选填
+     */
+    private I18nLocale i18nLocale;
     /*
     动态列：选填
     excel生成：选填

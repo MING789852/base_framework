@@ -84,7 +84,7 @@ public class TcRoleRouterRelServiceImpl implements TcRoleRouterRelService {
             roleRouterRelMapper.delete(userRoleRelLambdaQueryWrapper);
         }else {
             //新的routerIdList
-            List<String> newRouterIdList = tcRouterList.stream().map(TcRouter::getId).collect(Collectors.toList());
+            List<String> newRouterIdList = tcRouterList.stream().map(TcRouter::getId).toList();
 
             //旧的routerIdList
             userRoleRelLambdaQueryWrapper
@@ -94,7 +94,7 @@ public class TcRoleRouterRelServiceImpl implements TcRoleRouterRelService {
             if (CollectionUtil.isEmpty(roleRouterRelList)){
                 roleRouterRelList=new ArrayList<>();
             }
-            List<String> oldRouterIdList=roleRouterRelList.stream().map(TcRoleRouterRel::getRouterId).collect(Collectors.toList());
+            List<String> oldRouterIdList=roleRouterRelList.stream().map(TcRoleRouterRel::getRouterId).toList();
 
             //旧对新取差集是删除
             List<String> deleteRouterIdList = oldRouterIdList.stream().filter(item -> !newRouterIdList.contains(item)).collect(Collectors.toList());

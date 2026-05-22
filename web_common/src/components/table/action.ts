@@ -2,15 +2,14 @@ import {computed, reactive, isReactive, ref,useTemplateRef, VNode} from "vue";
 import {cloneDeep, debounce, isEmpty, isNullOrUnDef} from "@pureadmin/utils";
 import ColumnTypeEnum from "@/enums/ColumnTypeEnum";
 import common from '@/utils/common'
-import {message} from "@/utils/message";
 import {addDialog} from "@/components/ReDialog";
 import SearchForm from "@/components/searchForm/searchForm.vue";
 import Big from "big.js";
 import {TableColumnCtx} from "element-plus";
 import {useFullscreen} from "@vueuse/core";
-import showDialog from "@/utils/ConfirmDialog";
 import TableFnClass from "@/class/TableFnClass";
 import FormFnClass from "@/class/FormFnClass";
+import i18nUtil from "@/utils/i18nUtil";
 
 export interface CommonTableProp {
     version?: 'v1' | 'v2'
@@ -61,12 +60,10 @@ export interface CommonTableProp {
     queryColumns?: Array<ColumnDefine>,
     //查询组件是否显示在表头
     queryInHeader?: boolean,
-    //列定义
-    columns: Array<ColumnDefine>,
     //字典表
     dictList?: any,
     //字典标签映射
-    dictTagMapping?: any,
+    dictTagMapping?: DictTagMapping,
     //api方法
     api?: ApiBase,
     //表格方法const tableFn = new TableFnClass()
@@ -116,13 +113,10 @@ export function useTableData(props:any,modelFiled:TableModelField) {
     const deleteFileIdList = modelFiled.deleteFileIdList
     const isAdd = modelFiled.isAdd??ref(false)
     const loading = modelFiled.loading??ref(false)
+    const columns = modelFiled.columns??ref([])
     //数据字典计算
     const dictMapping = computed(() => {
-        if (isNullOrUnDef(props.dictList)) {
-            return {}
-        } else {
-            return props.dictList
-        }
+        return props?.dictList??{}
     })
     //表格头按钮展示计算
     const tableButtonComputed = computed(() => {
@@ -163,19 +157,11 @@ export function useTableData(props:any,modelFiled:TableModelField) {
     const columnsComputed = computed(() => {
         if (props.saveOrUpdateType === 'onRow') {
             //修改在表格，则无需处理
-            return props.columns
+            return columns.value
         } else {
             //修改在弹窗，则需要禁用表格修改
-            return columnsDisableEdit(props.columns)
+            return columnsDisableEdit(columns.value)
         }
-    })
-    //默认转换columns为弹窗详情DetailColumnDefine
-    const saveOrUpdateDialogColumnsComputed = computed(() => {
-        let saveOrUpdateDialogDetailColumns: Array<DetailColumnDefine> = []
-        if (props.saveOrUpdateType === 'onDialog') {
-            saveOrUpdateDialogDetailColumns = common.convertColumnTypeToDialogType(props.columns)
-        }
-        return saveOrUpdateDialogDetailColumns
     })
     //分页布局计算
     const pageLayoutComputed = computed(() => {
@@ -189,18 +175,12 @@ export function useTableData(props:any,modelFiled:TableModelField) {
     const exportExcelFn = () => {
         if (isNullOrUnDef(props.tableFn.exportExcelFn)) {
             let data = {
-                columnPropsList: props.columns,
+                columnPropsList: columns.value,
                 conditions: query.value
             }
             if (props.api?.exportExcel) {
                 common.showGlobalLoading()
-                props.api.exportExcel(data).then((res: Blob) => {
-                    common.handleBlob(res)
-                }).catch(() => {
-                    message('请求失败', {type: 'error'})
-                }).finally(() => {
-                    common.closeGlobalLoading()
-                })
+                common.handleExportExcel(props.api.exportExcel(data))
             }
         } else {
             props.tableFn.exportExcelFn()
@@ -328,13 +308,13 @@ export function useTableData(props:any,modelFiled:TableModelField) {
                 return summaryArr
             }
             //初始化数组
-            props.columns.forEach(() => {
+            columns.value.forEach(() => {
                 summaryArr.push('')
             })
             //数据统计的列映射
             let indexMapping = new Map<string, number>()
             //把level类型都拍成一级
-            let indexColumns = common.columnsToIndexColumn(props.columns)
+            let indexColumns = common.columnsToIndexColumn(columns.value)
             //过滤掉不展示的数据
             indexColumns = indexColumns.filter((value) => {
                 if (isNullOrUnDef(value.show)) {
@@ -425,14 +405,22 @@ export function useTableData(props:any,modelFiled:TableModelField) {
             //初始化
             query.value.orderByParams = {}
             //判断是否需要排序
+            //descending 降序
+            //ascending 升序
             if (isNullOrUnDef(data.order)) {
                 delete query.value.orderByParams[data.column.property]
             } else {
                 query.value.orderByParams[data.column.property] = data.order
+                //排序
+                tableData.value = common.smartSort({list:tableData.value, key:data.column.property, order:data.order==='ascending'?'asc':'desc'})
             }
             getData()
         }
     }
+    const handleCurrentHighLightChange=(currentRow: any, oldCurrentRow: any)=>{
+        props.tableFn?.handleCurrentHighLightChange?.(currentRow, oldCurrentRow)
+    }
+
     const handleSelectionChange = (val: Array<Object>) => {
         if (!isNullOrUnDef(props.tableFn.handleSelectionChange)) {
             props.tableFn.handleSelectionChange(val)
@@ -467,26 +455,17 @@ export function useTableData(props:any,modelFiled:TableModelField) {
             } else {
                 promise = props.api.selectByList(query.value)
             }
-            promise.then((res: any) => {
+            common.handleRequestApi(promise).then((res: any) => {
                 if (props.showPage) {
-                    if (res.code === 200) {
-                        query.value.current = res.data.current
-                        query.value.total = res.data.total
-                        query.value.size = res.data.size
-                        tableData.value = res.data.records
-                    } else {
-                        message(res.msg, {type: 'error'})
-                    }
+                    query.value.current = res.data.current
+                    query.value.total = res.data.total
+                    query.value.size = res.data.size
+                    tableData.value = res.data.records
                 } else {
-                    if (res.code === 200) {
-                        tableData.value = res.data
-                    } else {
-                        message(res.msg, {type: 'error'})
-                    }
+                    tableData.value = res.data
                 }
             }).catch(res => {
                 console.log(res)
-                message('请求失败', {type: 'error'})
             }).finally(() => {
                 loading.value = false
                 isAdd.value = false
@@ -497,7 +476,7 @@ export function useTableData(props:any,modelFiled:TableModelField) {
         addDialog({
             top: '5vh',
             width: "60%",
-            title: "查询",
+            title: i18nUtil.getI18NLocaleValue("查询",{en:'QUERY'}),
             props: {
                 columns: props.queryColumns,
                 query: query,
@@ -507,10 +486,10 @@ export function useTableData(props:any,modelFiled:TableModelField) {
             contentRenderer: () => SearchForm,
             footerButtons: [
                 {
-                    label: "清空",
+                    label: i18nUtil.getI18NLocaleValue('清空查询条件',{en:'Clear query conditions'}),
                     text: true,
                     bg: true,
-                    type: "info",
+                    type: "warning",
                     btnClick: ({dialog: {options, index}, button}) => {
                         initQuery()
                     }
@@ -518,17 +497,10 @@ export function useTableData(props:any,modelFiled:TableModelField) {
             ],
             closeCallBack: ({options, args}) => {
                 query.value = options.props.query as QueryDefine
-                if (args?.command === "cancel") {
-                    // 您点击了取消按钮
-                    message(`取消查询`);
-                } else if (args?.command === "sure") {
+                if (args?.command === "sure") {
                     // 查询重置第一页
                     query.value.current = 1
                     getData()
-                } else {
-                    message(
-                        `关闭查询窗口`
-                    );
                 }
             }
         });
@@ -562,38 +534,31 @@ export function useTableData(props:any,modelFiled:TableModelField) {
                 props.tableFn.saveFn(row, saveParams)
             }
         } else {
-            loading.value = true
-            let data
+            let data: any[] = []
             if (props.saveOrUpdateType === 'onRow') {
                 data = tableData.value
             }
             if (props.saveOrUpdateType === 'onDialog') {
                 data = [row]
             }
-            props.api.saveOrUpdateData(data).then((res: any) => {
-                let code = res.code
-                let msg = res.msg
-                if (code === 200) {
-                    message('操作成功', {type: 'success'})
-                    if (!isNullOrUnDef(saveParams)) {
-                        saveParams.closeDialogCallBack?.()
-                    }
-                    getData()
-                } else {
-                    message(msg, {type: 'error'})
+            loading.value = true
+            common.handleRequestApi(props.api.saveOrUpdateData(data),{showSuccessMsg:true}).then((res) => {
+                if (!isNullOrUnDef(saveParams)) {
+                    saveParams.closeDialogCallBack?.()
                 }
-            }).catch(res => {
-                console.log(res)
+                getData()
             }).finally(() => {
                 loading.value = false
             })
         }
     }
     const openEditDialog = (row) => {
-        let dialogColumns = saveOrUpdateDialogColumnsComputed.value
-        if (props.formFn.handleDialogColumns) {
-            dialogColumns = props.formFn.handleDialogColumns(cloneDeep(saveOrUpdateDialogColumnsComputed.value))
+        let dialogColumns:DetailColumnDefine[]=[]
+        //默认转换columns为弹窗详情DetailColumnDefine
+        if (props.saveOrUpdateType === 'onDialog') {
+            dialogColumns = common.convertColumnTypeToDialogType(columns.value)
         }
+        dialogColumns = props?.formFn?.handleDialogColumns?.(cloneDeep(dialogColumns))??dialogColumns
         let params: OpenInputDialogDefine = {
             columns: dialogColumns,
             defaultValue: row,
@@ -631,7 +596,7 @@ export function useTableData(props:any,modelFiled:TableModelField) {
     }
     const editFn = () => {
         if (selectTableData.value.length !== 1) {
-            return message('请选择一条数据进行编辑', {type: 'warning'})
+            return common.showMsgTip('selectOneAction')
         }
         let originRow = selectTableData.value[0]
         let cloneRow = cloneDeep(originRow)
@@ -646,29 +611,20 @@ export function useTableData(props:any,modelFiled:TableModelField) {
             props.tableFn.deleteFn(selectTableData.value)
         } else {
             if (isNullOrUnDef(selectTableData.value) || isEmpty(selectTableData.value)) {
-                message('请选择需要删除的数据后操作', {type: 'warning'})
+                return common.showMsgTip('selectAction')
             } else {
-                showDialog('是否确认删除').then(() => {
+                common.showMsgDialog(i18nUtil.getI18NLocaleValue('是否确认删除?',{en:'Are you sure you want to delete?'})).then(() => {
                     loading.value = true
-                    props.api.deleteData(selectTableData.value).then((res: any) => {
-                        let code = res.code
-                        let msg = res.msg
-                        if (code === 200) {
-                            if (isAdd.value) {
-                                //前端界面删除
-                                for (let i = 0; i < selectTableData.value.length; i++) {
-                                    //删除数据
-                                    common.removeListItem(tableData.value, selectTableData.value[i])
-                                }
-                            } else {
-                                getData()
+                    common.handleRequestApi(props.api.deleteData(selectTableData.value),{showSuccessMsg:true}).then(()=>{
+                        if (isAdd.value) {
+                            //前端界面删除
+                            for (let i = 0; i < selectTableData.value.length; i++) {
+                                //删除数据
+                                common.removeListItem(tableData.value, selectTableData.value[i])
                             }
-                            message('操作成功', {type: 'success'})
                         } else {
-                            message(msg, {type: 'error'})
+                            getData()
                         }
-                    }).catch(res => {
-                        console.log(res)
                     }).finally(() => {
                         loading.value = false
                     })
@@ -690,8 +646,6 @@ export function useTableData(props:any,modelFiled:TableModelField) {
         if (props.tableFn?.showToolTip?.(data) ?? false) {
             debounce(() => {
                 currentTooltipContent.value = props.tableFn?.getToolTipContent?.(data) ?? ''
-                // triggerRef.value = cell
-                // message(currentTooltipContent.value, { type: 'info', duration: 5000 })
             }, 2000, true)()
         }
     }
@@ -730,6 +684,7 @@ export function useTableData(props:any,modelFiled:TableModelField) {
         cellDblclick,
         cellClick,
         sortChange,
+        handleCurrentHighLightChange,
         handleSelectionChange,
         initQuery,
         getData,

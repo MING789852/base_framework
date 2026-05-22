@@ -2,6 +2,7 @@
 import {isNullOrUnDef} from "@pureadmin/utils";
 import TableFnClass from "@/class/TableFnClass";
 import common from "@/utils/common";
+import i18nUtil from "@/utils/i18nUtil";
 
 interface Prop {
   multiple?: boolean,
@@ -67,9 +68,9 @@ const buttonSelectAddName= (isMulti:boolean,row:any, index:number, prop:string)=
     return props.tableFn.buttonSelect.addButtonName(row,index,prop)
   }else {
     if (isMulti){
-      return '+新增'
+      return i18nUtil.getI18NLocaleValue('+新增',{en:'Add'})
     }else {
-      return '选择'
+      return i18nUtil.getI18NLocaleValue('选择',{en:'Choose'})
     }
   }
 }

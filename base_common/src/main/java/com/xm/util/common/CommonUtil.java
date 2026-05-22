@@ -7,8 +7,10 @@ import cn.hutool.core.exceptions.ExceptionUtil;
 import cn.hutool.core.util.ReflectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.xm.advice.exception.exception.CommonException;
+import com.xm.configuration.baseUrl.BaseUrlProperty;
+import com.xm.util.env.EnvironmentUtil;
+import com.xm.util.http.HttpRequestUtil;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.retry.*;
 
 import javax.imageio.ImageIO;
 import java.awt.*;
@@ -26,6 +28,7 @@ import java.time.ZoneId;
 import java.util.*;
 import java.util.List;
 import java.util.function.Function;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -36,9 +39,36 @@ public class CommonUtil {
 
     private final static Pattern percentRegPattern=Pattern.compile("^\\d+(\\.\\d+)?%$");
 
+    // 去掉中文字符
+    private static final Pattern CHINESE_PATTERN = Pattern.compile("[\\p{IsHan}]");
+    // 匹配第一串连续的数字或英文：[a-zA-Z0-9]+
+    private static final Pattern FIRST_ALPHANUMERIC_PATTERN = Pattern.compile("[a-zA-Z0-9]+");
 
     public static void main(String[] args) {
         System.out.println(Arrays.toString(CommonUtil.bigDecimalRatioSimplifier(new BigDecimal("462"), new BigDecimal("1071"))));
+    }
+
+    /**
+     * 提取字符串中第一串连续的数字和英文组合
+     */
+    public static String extractFirstAlphaNumeric(Object val) {
+        if (val == null) return null;
+        String str = val.toString();
+
+        Matcher matcher = FIRST_ALPHANUMERIC_PATTERN.matcher(str);
+        if (matcher.find()) {
+            return matcher.group(); // 返回第一组匹配到的内容
+        }
+        return ""; // 未匹配到则返回空字符串
+    }
+
+    /**
+    * 去掉字符串中的中文
+     */
+    public static String removeChineseWord(Object val) {
+        if (val == null) return null;
+        String str = val.toString();
+        return CHINESE_PATTERN.matcher(str).replaceAll("");
     }
 
     /**
@@ -400,14 +430,11 @@ public class CommonUtil {
 
 
     //对象属性字符串去除前后空格
-    public static <T> void objStrTrim(T data, Class<T> clazz) {
+    public static <T> void objStrTrim(T data) {
         if (data==null){
             return;
         }
-        if (clazz==null){
-            return;
-        }
-        Field[] fields = ReflectUtil.getFields(clazz);
+        Field[] fields = ReflectUtil.getFields(data.getClass());
         try {
             if (fields!=null){
                 for (Field field:fields){
@@ -424,5 +451,28 @@ public class CommonUtil {
         }catch (Exception e){
             throw new CommonException("对象属性字符串去除前后空格操作异常"+e.getMessage());
         }
+    }
+
+
+    public static <T> Optional<T> getMapVariable(
+            Map<String, ?> variables,
+            String key,
+            Class<T> clazz) {
+
+        if (CollectionUtil.isEmpty(variables)) {
+            return Optional.empty();
+        }
+
+        Object value = variables.get(key);
+        if (clazz.isInstance(value)) {
+            return Optional.of(clazz.cast(value));
+        }
+        return Optional.empty();
+    }
+
+
+    public static String getViewFileUrl(String fileId){
+        String contextPath = EnvironmentUtil.getProperty("server.servlet.context-path");
+        return BaseUrlProperty.getInstance().getBgOutUrl()+contextPath+"/file/viewPublic?id="+fileId;
     }
 }

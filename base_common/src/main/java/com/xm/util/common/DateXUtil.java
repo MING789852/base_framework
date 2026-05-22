@@ -11,8 +11,6 @@ public class DateXUtil {
 
     /**
      * 当天是否未月末前n天范围内
-     * @param day
-     * @return
      */
     public static Boolean judgePreDayEndOfMonthRange(int day){
         if (day<1){
@@ -27,18 +25,12 @@ public class DateXUtil {
         String nowStr=DateUtil.format(now,"yyyyMMdd");
         String preEndStr=DateUtil.format(preEnd,"yyyyMMdd");
 
-        if (Integer.parseInt(nowStr)>=Integer.parseInt(preEndStr)){
-            return true;
-        }else {
-            return false;
-        }
+        return Integer.parseInt(nowStr) >= Integer.parseInt(preEndStr);
     }
 
 
     /**
      * 当天是否未月末前n天
-     * @param day
-     * @return
      */
     public static Boolean judgePreDayEndOfMonth(int day){
         if (day<1){
@@ -53,11 +45,7 @@ public class DateXUtil {
         String nowStr=DateUtil.format(now,"yyyyMMdd");
         String preEndStr=DateUtil.format(preEnd,"yyyyMMdd");
 
-        if (Integer.parseInt(nowStr)==Integer.parseInt(preEndStr)){
-            return true;
-        }else {
-            return false;
-        }
+        return Integer.parseInt(nowStr) == Integer.parseInt(preEndStr);
     }
 
 

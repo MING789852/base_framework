@@ -1,9 +1,13 @@
 package com.xm.systemFront.domain.entity;
 
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.Size;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.Data;
+
+import java.io.Serial;
 import java.io.Serializable;
 
+@Data
 public class TcSystemFrontToken implements Serializable {
     /**
     * token
@@ -19,21 +23,6 @@ public class TcSystemFrontToken implements Serializable {
     @NotBlank(message = "名称不能为空")
     private String name;
 
+    @Serial
     private static final long serialVersionUID = 1L;
-
-    public String getAccessToken() {
-        return accessToken;
-    }
-
-    public void setAccessToken(String accessToken) {
-        this.accessToken = accessToken == null ? null : accessToken.trim();
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name == null ? null : name.trim();
-    }
 }

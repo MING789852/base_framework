@@ -9,6 +9,7 @@ import com.xm.auth.domain.vo.UserEnableVo;
 import com.xm.auth.service.TcUserService;
 import com.xm.module.core.params.QueryData;
 import com.xm.core.params.Result;
+import com.xm.util.auth.UserInfoUtil;
 import com.xm.util.auth.params.RequestAction;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -27,6 +28,11 @@ public class TcUserController {
     @PostMapping("selectByPage")
     public Result<Page<TcUser>> selectByPage(@RequestBody QueryData<TcUser> queryData){
         return Result.successForData(tcUserService.selectByPage(queryData));
+    }
+
+    @PostMapping("viewPassword")
+    public Result<String> viewPassword(@RequestBody TcUser user){
+        return Result.successForData(tcUserService.viewPassword(user));
     }
 
     @PostMapping("updatePassword")
@@ -56,12 +62,12 @@ public class TcUserController {
 
     @GetMapping("/getUserList")
     public Result<List<TcUser>> getUserList(){
-        return Result.successForData(tcUserService.getUserList());
+        return Result.successForData(UserInfoUtil.getUserList());
     }
 
     @GetMapping("/getAllLoginUser")
-    public Result<List<LoginUserVo>> getAllLoginUser(){
-        return Result.successForData(tcUserService.getAllLoginUser());
+    public Result<List<LoginUserVo>> getAllLoginUser(String searchText){
+        return Result.successForData(tcUserService.getAllLoginUser(searchText));
     }
 
     @PostMapping("/removeLoginUser")

@@ -16,6 +16,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
 
+import lombok.Getter;
 import org.apache.commons.codec.binary.Base64;
 
 public class DingDingCallbackCrypto {
@@ -64,8 +65,6 @@ public class DingDingCallbackCrypto {
      * @param plaintext 传递的消息体明文
      * @param timeStamp 时间戳
      * @param nonce     随机字符串
-     * @return
-     * @throws DingTalkEncryptException
      */
     public Map<String, String> getEncryptedMap(String plaintext, Long timeStamp, String nonce)
             throws DingTalkEncryptException {
@@ -81,7 +80,7 @@ public class DingDingCallbackCrypto {
         // 加密
         String encrypt = encrypt(Utils.getRandomStr(RANDOM_LENGTH), plaintext);
         String signature = getSignature(token, String.valueOf(timeStamp), nonce, encrypt);
-        Map<String, String> resultMap = new HashMap<String, String>();
+        Map<String, String> resultMap = new HashMap<>();
         resultMap.put("msg_signature", signature);
         resultMap.put("encrypt", encrypt);
         resultMap.put("timeStamp", String.valueOf(timeStamp));
@@ -97,7 +96,6 @@ public class DingDingCallbackCrypto {
      * @param nonce        随机串
      * @param encryptMsg   密文
      * @return 解密后的原文
-     * @throws DingTalkEncryptException
      */
     public String getDecryptMsg(String msgSignature, String timeStamp, String nonce, String encryptMsg)
             throws DingTalkEncryptException {
@@ -107,8 +105,7 @@ public class DingDingCallbackCrypto {
             throw new DingTalkEncryptException(DingTalkEncryptException.COMPUTE_SIGNATURE_ERROR);
         }
         // 解密
-        String result = decrypt(encryptMsg);
-        return result;
+        return decrypt(encryptMsg);
     }
 
     /*
@@ -191,8 +188,6 @@ public class DingDingCallbackCrypto {
      * @param timestamp 时间戳
      * @param nonce     随机串
      * @param encrypt   加密文本
-     * @return
-     * @throws DingTalkEncryptException
      */
     public String getSignature(String token, String timestamp, String nonce, String encrypt)
             throws DingTalkEncryptException {
@@ -210,8 +205,8 @@ public class DingDingCallbackCrypto {
 
             StringBuilder hexstr = new StringBuilder();
             String shaHex = "";
-            for (int i = 0; i < digest.length; i++) {
-                shaHex = Integer.toHexString(digest[i] & 0xFF);
+            for (byte b : digest) {
+                shaHex = Integer.toHexString(b & 0xFF);
                 if (shaHex.length() < 2) {
                     hexstr.append(0);
                 }
@@ -230,7 +225,7 @@ public class DingDingCallbackCrypto {
         public static String getRandomStr(int count) {
             String base = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
             Random random = new Random();
-            StringBuffer sb = new StringBuffer();
+            StringBuilder sb = new StringBuilder();
 
             for (int i = 0; i < count; ++i) {
                 int number = random.nextInt(base.length());
@@ -241,9 +236,8 @@ public class DingDingCallbackCrypto {
         }
 
         public static byte[] int2Bytes(int count) {
-            byte[] byteArr = new byte[] {(byte)(count >> 24 & 255), (byte)(count >> 16 & 255), (byte)(count >> 8 & 255),
+            return new byte[] {(byte)(count >> 24 & 255), (byte)(count >> 16 & 255), (byte)(count >> 8 & 255),
                     (byte)(count & 255)};
-            return byteArr;
         }
 
         public static int bytes2int(byte[] byteArr) {
@@ -259,7 +253,7 @@ public class DingDingCallbackCrypto {
     }
 
     public static class PKCS7Padding {
-        private static final Charset CHARSET = Charset.forName("utf-8");
+        private static final Charset CHARSET = StandardCharsets.UTF_8;
         private static final int BLOCK_SIZE = 32;
 
         public PKCS7Padding() {
@@ -267,18 +261,10 @@ public class DingDingCallbackCrypto {
 
         public static byte[] getPaddingBytes(int count) {
             int amountToPad = 32 - count % 32;
-            if (amountToPad == 0) {
-                amountToPad = 32;
-            }
 
             char padChr = chr(amountToPad);
-            String tmp = new String();
 
-            for (int index = 0; index < amountToPad; ++index) {
-                tmp = tmp + padChr;
-            }
-
-            return tmp.getBytes(CHARSET);
+            return String.valueOf(padChr).repeat(amountToPad).getBytes(CHARSET);
         }
 
         public static byte[] removePaddingBytes(byte[] decrypted) {
@@ -296,6 +282,7 @@ public class DingDingCallbackCrypto {
         }
     }
 
+    @Getter
     public static class DingTalkEncryptException extends Exception {
         public static final int SUCCESS = 0;
         public static final int ENCRYPTION_PLAINTEXT_ILLEGAL = 900001;
@@ -308,8 +295,8 @@ public class DingDingCallbackCrypto {
         public static final int COMPUTE_DECRYPT_TEXT_ERROR = 900008;
         public static final int COMPUTE_DECRYPT_TEXT_LENGTH_ERROR = 900009;
         public static final int COMPUTE_DECRYPT_TEXT_CORPID_ERROR = 900010;
-        private static Map<Integer, String> msgMap = new HashMap();
-        private Integer code;
+        private static final Map<Integer, String> msgMap = new HashMap<>();
+        private final Integer code;
 
         static {
             msgMap.put(0, "成功");
@@ -325,12 +312,8 @@ public class DingDingCallbackCrypto {
             msgMap.put(900010, "计算解密文字corpid不匹配");
         }
 
-        public Integer getCode() {
-            return this.code;
-        }
-
         public DingTalkEncryptException(Integer exceptionCode) {
-            super((String)msgMap.get(exceptionCode));
+            super(msgMap.get(exceptionCode));
             this.code = exceptionCode;
         }
     }
@@ -338,7 +321,7 @@ public class DingDingCallbackCrypto {
         try {
             Security.setProperty("crypto.policy", "limited");
             RemoveCryptographyRestrictions();
-        } catch (Exception var1) {
+        } catch (Exception ignored) {
         }
 
     }
@@ -348,9 +331,9 @@ public class DingDingCallbackCrypto {
         Class<?> cryptoAllPermission = getClazz("javax.crypto.CryptoAllPermission");
         if (jceSecurity != null) {
             setFinalStaticValue(jceSecurity, "isRestricted", false);
-            PermissionCollection defaultPolicy = (PermissionCollection)getFieldValue(jceSecurity, "defaultPolicy", (Object)null, PermissionCollection.class);
+            PermissionCollection defaultPolicy = getFieldValue(jceSecurity, "defaultPolicy", (Object)null, PermissionCollection.class);
             if (cryptoPermissions != null) {
-                Map<?, ?> map = (Map)getFieldValue(cryptoPermissions, "perms", defaultPolicy, Map.class);
+                Map<?, ?> map = (Map<?,?>)getFieldValue(cryptoPermissions, "perms", defaultPolicy, Map.class);
                 map.clear();
             }
 
@@ -362,11 +345,11 @@ public class DingDingCallbackCrypto {
 
     }
     private static Class<?> getClazz(String className) {
-        Class clazz = null;
+        Class<?> clazz = null;
 
         try {
             clazz = Class.forName(className);
-        } catch (Exception var3) {
+        } catch (Exception ignored) {
         }
 
         return clazz;

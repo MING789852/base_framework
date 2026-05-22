@@ -10,7 +10,7 @@ public interface MsgSaveService {
 
     List<Msg> getMsgList(String businessType, String businessKey,String msgType);
 
-    boolean saveMsg(Msg msg);
+    void saveMsg(Msg msg);
 
-    boolean deleteMsg(String id);
+    void deleteMsg(String id);
 }

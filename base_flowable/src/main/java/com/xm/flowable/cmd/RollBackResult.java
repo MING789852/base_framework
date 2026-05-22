@@ -1,9 +1,7 @@
 package com.xm.flowable.cmd;
 
 import lombok.Data;
-import org.flowable.bpmn.model.FlowNode;
 
-import java.util.List;
 import java.util.Map;
 
 @Data

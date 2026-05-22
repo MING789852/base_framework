@@ -7,7 +7,13 @@ import java.util.List;
 public interface ExternalUserService {
 
     /**
-     * 根据部门id创建用户
+     * 获取用户类型
      */
     List<UserTypeResult> getUserTypeMapping();
+
+
+    /**
+     * 同步用户
+     */
+    String initUser();
 }

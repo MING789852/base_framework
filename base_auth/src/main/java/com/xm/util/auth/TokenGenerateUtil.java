@@ -13,10 +13,11 @@ import com.xm.auth.domain.vo.TokenVo;
 import com.xm.consts.SessionAttr;
 import com.xm.util.auth.enums.TokenKeyEnum;
 import com.xm.util.auth.enums.TokenTypeEnum;
+import com.xm.util.http.HttpRequestUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.session.Session;
 
-import javax.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpSession;
 import java.util.Date;
 
 @Slf4j
@@ -45,7 +46,7 @@ public class TokenGenerateUtil {
      */
     public static TokenVo initToken(String username, Date doRefreshDate){
         TokenVo tokenVo= TokenGenerateUtil.createTokenVo(username,doRefreshDate);
-        HttpSession httpSession=HttpRequestUtil.getCurrentHttpSession();
+        HttpSession httpSession= HttpRequestUtil.getCurrentHttpSession();
         if (httpSession!=null){
             httpSession.setAttribute(SessionAttr.attr_tokenKey,tokenVo);
         }else {
@@ -103,9 +104,6 @@ public class TokenGenerateUtil {
 
     /**
      * 小程序访问token
-     * @param openId
-     * @param expire
-     * @return
      */
     public static String createMiniAccessToken(String openId,Date expire){
         JWTPayload jwtPayload=new JWTPayload();
@@ -117,9 +115,6 @@ public class TokenGenerateUtil {
 
     /**
      * 刷新accessToken的token
-     * @param username
-     * @param expire
-     * @return
      */
     public static String createRefreshToken(String username,Date expire){
         expire= DateUtil.offset(expire, DateField.HOUR,1);
@@ -134,9 +129,6 @@ public class TokenGenerateUtil {
 
     /**
      * 访问token
-     * @param username
-     * @param expire
-     * @return
      */
     public static String createAccessToken(String username,Date expire){
         JWTPayload jwtPayload=new JWTPayload();
@@ -161,8 +153,6 @@ public class TokenGenerateUtil {
 
     /**
      * 用于免密登录
-     * @param username
-     * @return
      */
     public static String createLoginToken(String username){
         Date expire= DateUtil.offset(new Date(), DateField.MINUTE,30);

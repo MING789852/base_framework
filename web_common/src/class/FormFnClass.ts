@@ -6,6 +6,8 @@ class FormFnClass {
     fileAction?: FileAction;
     //图片属性
     imgProp?: ImgProp;
+    //选项操作
+    optionAction?:OptionAction
 }
 
 export default FormFnClass

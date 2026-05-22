@@ -9,10 +9,23 @@ import java.util.List;
 @Data
 public class DDWorkMsgParam {
 
+    //text：文本消息
+    //image：图片消息
+    //voice：语音消息
+    //file：文件消息
+    //link：链接消息
+    //oa：OA消息
+    //说明
+    //OA消息支持通过status_bar参数设置消息状态文案和颜色，发送后可通过更新工作通知状态栏接口更新消息状态和颜色。
+    //markdown：Markdown消息
+    //action_card：卡片消息
     private MsgDTO msg;
-    private Boolean to_all_user;
+    //是否发送给企业全部用户
+    private Boolean to_all_user=false;
     private String agent_id;
+    //123,345
     private String dept_id_list;
+    //user123,user456
     private String userid_list;
 
     @NoArgsConstructor
@@ -80,7 +93,7 @@ public class DDWorkMsgParam {
             public static class BodyDTO {
                 private String file_count;
                 private String image;
-                private FormDTO form;
+                private List<FormDTO> form;
                 private String author;
                 private RichDTO rich;
                 private String title;

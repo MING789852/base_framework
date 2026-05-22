@@ -2,7 +2,7 @@ package com.xm.msg;
 
 import cn.hutool.core.util.StrUtil;
 import com.xm.auth.domain.entity.TcUser;
-import com.xm.auth.service.TcUserService;
+import com.xm.util.auth.UserInfoUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -12,13 +12,11 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class EmailMappingService {
 
-    private final TcUserService userService;
-
     public String getEmailByUserId(String userId) {
         if (StrUtil.isBlank(userId)){
             return null;
         }
-        TcUser user = userService.selectById(userId);
+        TcUser user = UserInfoUtil.getUserById(userId);
         if (user==null){
             return null;
         }

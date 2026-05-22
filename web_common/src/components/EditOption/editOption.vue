@@ -111,14 +111,17 @@ const showCommon = ()=>{
 
 <template>
   <div style="display: flex;min-height: 23px">
-    <el-select v-if="onlyShowEdit||isEdit"  ref="inputRef" size="small" v-model="inputValue" :multiple="multiple" filterable @blur="handleChange">
-      <el-option
-        v-for="(value,key) in dict"
-        :key="key"
-        :label="value"
-        :value="key"
-      />
-    </el-select>
+    <el-select-v2 v-if="onlyShowEdit||isEdit"
+                  :options="common.getOptionsByDictMapping(dict)"
+                  ref="inputRef" size="small"
+                  v-model="inputValue" :multiple="multiple" filterable @blur="handleChange">
+<!--      <el-option-->
+<!--        v-for="(value,key) in dict"-->
+<!--        :key="key"-->
+<!--        :label="value"-->
+<!--        :value="key"-->
+<!--      />-->
+    </el-select-v2>
     <div v-else style="flex: 1" @click="handleOnClick">{{ showCommon() }}</div>
   </div>
 </template>

@@ -151,7 +151,7 @@ public class SpecifyProcessRollbackCmd implements Command<RollBackResult> {
         Map<String,String> actIdAndAssigneeMapping=historicTaskInstanceList
                 .stream()
                 .collect(Collectors.groupingBy(TaskInfo::getTaskDefinitionKey,
-                        Collectors.collectingAndThen(Collectors.toList(),item->item.get(0).getAssignee())));
+                        Collectors.collectingAndThen(Collectors.toList(),item->item.getFirst().getAssignee())));
 
         //从回滚的目标节点开始找到所有下游节点
         Map<String, FlowElement> downstreamFlowNode = new HashMap<>();
@@ -247,8 +247,7 @@ public class SpecifyProcessRollbackCmd implements Command<RollBackResult> {
         }
         //补充目标网关节点
         for (FlowElement item : targetFlowElementList){
-            if (item instanceof ParallelGateway){
-                ParallelGateway parallelGateway=(ParallelGateway) item;
+            if (item instanceof ParallelGateway parallelGateway){
                 List<SequenceFlow> incomingFlows = parallelGateway.getIncomingFlows();
                 if (incomingFlows.size()==1){
                     continue;

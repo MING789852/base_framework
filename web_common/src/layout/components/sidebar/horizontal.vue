@@ -69,36 +69,36 @@ nextTick(() => {
 <!--      <Search id="header-search" />-->
 <!--      &lt;!&ndash; 通知 &ndash;&gt;-->
 <!--      <Notice id="header-notice" />-->
-<!--      &lt;!&ndash; 国际化 &ndash;&gt;-->
-<!--      <el-dropdown id="header-translation" trigger="click">-->
-<!--        <globalization-->
-<!--          class="navbar-bg-hover w-[40px] h-[48px] p-[11px] cursor-pointer outline-none"-->
-<!--        />-->
-<!--        <template #dropdown>-->
-<!--          <el-dropdown-menu class="translation">-->
-<!--            <el-dropdown-item-->
-<!--              :style="getDropdownItemStyle(locale, 'zh')"-->
-<!--              :class="['dark:!text-white', getDropdownItemClass(locale, 'zh')]"-->
-<!--              @click="translationCh"-->
-<!--            >-->
-<!--              <span v-show="locale === 'zh'" class="check-zh">-->
-<!--                <IconifyIconOffline :icon="Check" />-->
-<!--              </span>-->
-<!--              简体中文-->
-<!--            </el-dropdown-item>-->
-<!--            <el-dropdown-item-->
-<!--              :style="getDropdownItemStyle(locale, 'en')"-->
-<!--              :class="['dark:!text-white', getDropdownItemClass(locale, 'en')]"-->
-<!--              @click="translationEn"-->
-<!--            >-->
-<!--              <span v-show="locale === 'en'" class="check-en">-->
-<!--                <IconifyIconOffline :icon="Check" />-->
-<!--              </span>-->
-<!--              English-->
-<!--            </el-dropdown-item>-->
-<!--          </el-dropdown-menu>-->
-<!--        </template>-->
-<!--      </el-dropdown>-->
+      <!-- 国际化 -->
+      <el-dropdown id="header-translation" trigger="click">
+        <globalization
+          class="navbar-bg-hover w-[40px] h-[48px] p-[11px] cursor-pointer outline-none"
+        />
+        <template #dropdown>
+          <el-dropdown-menu class="translation">
+            <el-dropdown-item
+              :style="getDropdownItemStyle(locale, 'zh')"
+              :class="['dark:!text-white', getDropdownItemClass(locale, 'zh')]"
+              @click="translationCh"
+            >
+              <span v-show="locale === 'zh'" class="check-zh">
+                <IconifyIconOffline :icon="Check" />
+              </span>
+              简体中文
+            </el-dropdown-item>
+            <el-dropdown-item
+              :style="getDropdownItemStyle(locale, 'en')"
+              :class="['dark:!text-white', getDropdownItemClass(locale, 'en')]"
+              @click="translationEn"
+            >
+              <span v-show="locale === 'en'" class="check-en">
+                <IconifyIconOffline :icon="Check" />
+              </span>
+              English
+            </el-dropdown-item>
+          </el-dropdown-menu>
+        </template>
+      </el-dropdown>
       <!-- 退出登录 -->
       <el-dropdown trigger="click">
         <span class="el-dropdown-link navbar-bg-hover">
@@ -121,7 +121,7 @@ nextTick(() => {
       </el-dropdown>
       <span
         class="set-icon navbar-bg-hover"
-        :title="t('buttons.hssystemSet')"
+        :title="t('buttons.pureOpenSystemSet')"
         @click="onPanel"
       >
         <IconifyIconOffline :icon="Setting" />

@@ -1,5 +1,14 @@
-import {buildUUID, cloneDeep, debounce, isBoolean,isString, isNullOrUnDef, useCopyToClipboard} from "@pureadmin/utils";
-import {addDialog} from "@/components/ReDialog/index";
+import {
+    buildUUID,
+    cloneDeep,
+    debounce,
+    isBoolean,
+    isString,
+    isNullOrUnDef,
+    useCopyToClipboard,
+} from "@pureadmin/utils";
+import { useEpThemeStoreHook } from "@/store/modules/epTheme";
+import {addDialog,closeAllDialog} from "@/components/ReDialog/index";
 import PreviewFile from "@/components/PreviewFile/PreviewFile.vue";
 import DetailForm from "@/components/detailForm/detailForm.vue";
 import {isRef, ref} from "vue";
@@ -8,7 +17,7 @@ import {DataInfo, getUserInfo, updateTokenProp} from "@/utils/auth";
 import {ElLoading} from "element-plus";
 import showDialog from "@/utils/ConfirmDialog";
 import uploadFileAction from '@/utils/uploadFileAction'
-import {addDays,addMonths, endOfDay,format, parse, startOfDay,startOfMonth,endOfMonth,setHours, setMinutes, setSeconds} from 'date-fns';
+import {addDays,addMonths,addYears, endOfDay,format, parse, startOfDay,startOfMonth,endOfMonth,setHours, setMinutes, setSeconds} from 'date-fns';
 import 'viewerjs/dist/viewer.css'
 import {api as viewerApi} from "v-viewer"
 import router from "@/router";
@@ -17,15 +26,15 @@ import fileApi from '@/api/fileApi'
 import fileApplyApi from '@/api/fileApplyApi'
 import QueryTypeEnum from "@/enums/QueryTypeEnum";
 import {useTimeoutFn} from "@vueuse/core";
-import {onBeforeRouteUpdate, RouteRecordRaw, useRoute} from "vue-router";
+import {onBeforeRouteUpdate, RouteRecordRaw} from "vue-router";
 import _ from 'lodash'
 import ColumnTypeEnum from "@/enums/ColumnTypeEnum";
 import FormFnClass from "@/class/FormFnClass";
+import i18nUtil from "@/utils/i18nUtil";
 
 
 let env = import.meta.env
 const {copied, update,clipboardValue} = useCopyToClipboard();
-
 // https://cn.vitejs.dev/guide/features.html#glob-import
 //处理业务模块
 const rootViewModulesRoutes = import.meta.glob("/src/views/**/*.{vue,tsx}");
@@ -114,6 +123,10 @@ class Common {
         }
     }
 
+    addYears(date: Date | number, amount: number) {
+        return addYears(date, amount)
+    }
+
     addDays(date: Date | number, amount: number) {
         return addDays(date, amount)
     }
@@ -157,9 +170,15 @@ class Common {
     }
 
     getFileExtName(fileName: string) {
-        const splitFileName = fileName.split('.')
-        //获取末尾后缀
-        return splitFileName[splitFileName.length - 1].toLowerCase()
+        if (typeof fileName !== 'string' || !fileName) {
+            throw new Error('文件名不能为空');
+        }
+        const lastDotIndex = fileName.lastIndexOf('.');
+        // 没有后缀，或文件名以点结尾（如 "test."）
+        if (lastDotIndex === -1 || lastDotIndex === fileName.length - 1) {
+            throw new Error(`文件名 "${fileName}" 不包含有效的后缀`);
+        }
+        return fileName.slice(lastDotIndex + 1).toLowerCase();
     }
 
     isMobile() {
@@ -319,19 +338,44 @@ class Common {
         }
     }
 
-    handleResponsePage(tableRefValue: any, data: any) {
+    handleResponsePage(tableRef: any, data: any) {
+        let tableRefValue:any
+        if (isRef(tableRef)){
+            tableRefValue = tableRef.value
+        }else {
+            tableRefValue = tableRef
+        }
         tableRefValue.query.current = data.current
         tableRefValue.query.total = data.total
         tableRefValue.query.size = data.size
         tableRefValue.tableData = data.records
     }
 
-    handleRequestApi(request: Promise<any>) {
+
+    showMsgTip(msgType:'success'|'selectOneAction'|'selectAction'|'customize',params?:{msg: string,type: "info" | "success" | "warning" | "error"}){
+        if (msgType === 'success'){
+            message(i18nUtil.getI18NLocaleValue('操作成功',{en:'SUCCESS'}), {type: 'success'})
+        }
+        if (msgType === 'selectOneAction'){
+            message(i18nUtil.getI18NLocaleValue('请选择一条数据后操作',{en:'Please Select One Data'}), {type: 'warning'})
+        }
+        if (msgType === 'selectAction'){
+            message(i18nUtil.getI18NLocaleValue('请选择数据后操作',{en:'Please Select Data'}), {type: 'warning'})
+        }
+        if (msgType === 'customize'){
+            message(params?.msg ?? '', {type: params?.type ?? 'info'})
+        }
+    }
+
+    handleRequestApi(request: Promise<any>,params:{ showSuccessMsg?: boolean } = {showSuccessMsg:false}) {
         return new Promise<HttpResult>((resolve) => {
             this.showGlobalLoading()
             request.then((res: HttpResult) => {
                 if (res.code === 200) {
                     resolve(res)
+                    if (params?.showSuccessMsg??false){
+                        this.showMsgTip('success')
+                    }
                 } else {
                     message(res.msg, {type: 'error'})
                 }
@@ -458,7 +502,8 @@ class Common {
                 dialogDetailColumns.push({
                     prop: value.prop,
                     label: value.label,
-                    type: type
+                    type: type,
+                    i18nLocale: value.i18nLocale
                 })
             }
         })
@@ -541,15 +586,40 @@ class Common {
         return  _.get(object, path, defaultValue)
     }
 
+    closeAllInputDialog(){
+        closeAllDialog()
+    }
+    openImgUploadDialog(params:OpenImgUploadDialogDefine){
+        const imgData = ref({})
+        const imgColumns:Array<DetailColumnDefine> = [
+            {prop: "fileList", label: "图片上传", type: QueryTypeEnum.IMG_LIST, placeholder: ''}
+        ];
+        const uploadMap = new Map<string,File>()
+        let imgParams:OpenInputDialogDefine = {
+            columns:imgColumns,
+            defaultValue:imgData,
+            uploadMap: uploadMap,
+            deleteFileIdList:[],
+            callBack: (result) => {
+                //校验是否为图片
+                for (let file of uploadMap.values()){
+                    if (!file.type.startsWith('image')){
+                        message(`${file.name}非图片文件，请选择图片文件`,{type:'error'})
+                        return
+                    }
+                }
+                let imgUploadResult: ImgUploadDialogResult = {
+                    uploadMap:uploadMap,
+                    done: result.done
+                }
+                params?.callBack?.(imgUploadResult)
+            }
+        }
+        this.openInputDialog(imgParams)
+    }
     openInputDialog(params:OpenInputDialogDefine) {
-        let defaultValue = params.defaultValue
-        let dictMapping = params.dictMapping
-        if (isNullOrUnDef(defaultValue)) {
-            defaultValue = ref({})
-        }
-        if (isNullOrUnDef(dictMapping)) {
-            dictMapping = ref({})
-        }
+        let defaultValue = params?.defaultValue??ref({})
+        let dictMapping = params?.dictMapping??ref({})
         let width = params.width
         if (this.isStrBlank(width)){
             if (this.isMobile()) {
@@ -558,24 +628,15 @@ class Common {
                 width = "40%"
             }
         }
-        let formFn = params.formFn
-        if (isNullOrUnDef(formFn)){
-            formFn = new FormFnClass()
-        }
-        let uploadMap=params.uploadMap
-        if (isNullOrUnDef(uploadMap)){
-            uploadMap = new Map<String,File>()
-        }
-        let deleteFileIdList =params.deleteFileIdList
-        if (isNullOrUnDef(deleteFileIdList)){
-            deleteFileIdList = []
-        }
-        addDialog({
+        let formFn = params?.formFn??new FormFnClass()
+        let uploadMap=params?.uploadMap??new Map<string,File>()
+        let deleteFileIdList =params?.deleteFileIdList??[]
+        return addDialog({
             top: '3vh',
             width: width,
-            title: "操作",
+            title: i18nUtil.getI18NLocaleValue("操作",{en:'Operation'}),
             props: {
-                columns: params.columns,
+                columns: params?.columns??[],
                 propData: isRef(defaultValue)?defaultValue:ref(defaultValue),
                 dictMapping: isRef(dictMapping)?dictMapping:ref(dictMapping),
                 uploadMap: isRef(uploadMap)?uploadMap:ref(uploadMap),
@@ -594,6 +655,9 @@ class Common {
             },
             open({ }) {
                 params.openDialogCallBack?.()
+            },
+            closeCallBack() {
+                params.closeDialogCallBack?.()
             }
         })
     }
@@ -893,9 +957,17 @@ class Common {
         return this.urlWithAuth(url)
     }
 
+    getDownLoadPublicUrlByFileId(id: string) {
+        return window.location.origin + this.getEnv().VITE_API_PATH + '/file/downloadPublic?id=' + id
+    }
+
     getViewUrlByFileId(id: string) {
         let url = window.location.origin  + this.getEnv().VITE_API_PATH +  '/file/view?id=' + id
         return this.urlWithAuth(url)
+    }
+
+    getViewPublicUrlByFileId(id: string) {
+        return window.location.origin  + this.getEnv().VITE_API_PATH +  '/file/viewPublic?id=' + id
     }
 
     getViewUrlWithCacheControlByFileId(id: string){
@@ -953,7 +1025,7 @@ class Common {
         return this.computeFileChunksMd5(chunkList)
     }
 
-    async uploadFileMap(uploadMap: Map<string, File>) {
+    async uploadFileMap(uploadMap: Map<string, File>,permission?:'private'|'public') {
         let tempIdAndFileIdMap = new Map<string, string>()
         if (uploadMap.size === 0) {
             return tempIdAndFileIdMap
@@ -997,6 +1069,7 @@ class Common {
                     let data = {
                         fileName: fileName,
                         fileSize: fileSize,
+                        permission: permission,
                         md5: md5
                     }
                     let createChunkUploadRes = await fileApi.createChunkUpload(data)
@@ -1040,6 +1113,7 @@ class Common {
                             uploadId: uploadId,
                             fileName: fileName,
                             filePath: filePath,
+                            permission: permission,
                             md5: md5
                         }
                         let mergeChunkRes = await fileApi.mergeChunk(data)
@@ -1050,7 +1124,8 @@ class Common {
                     //小于分块数就执行直接上传
                     let data = {
                         fileName: fileName,
-                        fileSize: fileSize
+                        fileSize: fileSize,
+                        permission: permission,
                     }
                     const formData = new FormData()
                     formData.append("data", JSON.stringify(data))
@@ -1085,6 +1160,28 @@ class Common {
         }else {
             this.showMsgDialog(JSON.stringify(msg))
         }
+    }
+
+    getOptionsByDictMapping = (dictMapping:any)=>{
+        if (isNullOrUnDef(dictMapping)){
+            dictMapping={}
+        }
+        return  Object.entries(dictMapping).map(([value, label]) => ({
+            value,
+            label
+        }));
+    }
+
+    smartSort(options?: {
+        list: any[];
+        key?: string;
+        order?: 'asc' | 'desc';
+    }) {
+        return _.orderBy(options.list,[options.key],[options.order])
+    }
+
+    getThemeLightMode= ()=>{
+        return useEpThemeStoreHook().epTheme === 'light';
     }
 }
 

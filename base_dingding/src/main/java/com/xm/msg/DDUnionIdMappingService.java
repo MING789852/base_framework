@@ -1,7 +1,6 @@
 package com.xm.msg;
 
 import cn.hutool.core.util.StrUtil;
-import com.xm.advice.exception.exception.CommonException;
 import com.xm.core.cache.config.CustomCacheConfig;
 import com.xm.core.msg.MsgUserIdMappingService;
 import com.xm.util.dingding.user.DingDingUserUtil;

@@ -10,11 +10,11 @@ import cn.hutool.json.JSONUtil;
 import com.baomidou.dynamic.datasource.annotation.DSTransactional;
 import com.xm.advice.exception.exception.CommonException;
 import com.xm.auth.domain.entity.TcUser;
-import com.xm.auth.service.TcUserService;
 import com.xm.flowable.cmd.RollBackResult;
 import com.xm.flowable.cmd.SimpleProcessRollbackCmd;
 import com.xm.flowable.cmd.SpecifyProcessRollbackCmd;
 import com.xm.flowable.domain.dto.*;
+import com.xm.flowable.domain.entity.TcBusinessApprovalInstance;
 import com.xm.flowable.domain.params.CallBackOtherParams;
 import com.xm.flowable.domain.res.ExecuteTaskRes;
 import com.xm.flowable.domain.res.FlowableMsgCreate;
@@ -72,8 +72,6 @@ public class FlowableServiceImpl implements FlowableService {
 
     private final DynamicBpmnService dynamicBpmnService;
 
-    private final TcUserService userService;
-
     private List<UserTask> createUserTaskBySimpleFlowUserList(List<SimpleFlowUser> flowUserList){
         if (CollectionUtil.isEmpty(flowUserList)){
             throw new CommonException("数据为空");
@@ -130,7 +128,7 @@ public class FlowableServiceImpl implements FlowableService {
                 if (userTaskList.size() != 1) {
                     throw new CommonException("非并行节点审批人数应等于1");
                 }
-                UserTask userTask = userTaskList.get(0);
+                UserTask userTask = userTaskList.getFirst();
                 mainProcess.addFlowElement(userTask);
                 mainProcess.addFlowElement(new SequenceFlow(preFlowElement.getId(), userTask.getId()));
 
@@ -332,21 +330,21 @@ public class FlowableServiceImpl implements FlowableService {
             data.put(ProcessVariableNameEnum.creator.name(),creator.getNickName());
             data.put(ProcessVariableNameEnum.creatorId.name(),creator.getId());
         }else {
-            TcUser currentLoginUser = UserInfoUtil.getCurrentLoginUserBySessionOrToken();
-            if (currentLoginUser!=null){
-                data.put(ProcessVariableNameEnum.creator.name(),currentLoginUser.getNickName());
-                data.put(ProcessVariableNameEnum.creatorId.name(),currentLoginUser.getId());
-            }
+            creator = UserInfoUtil.getCurrentLoginUserBySessionOrTokenNotNull();
+            data.put(ProcessVariableNameEnum.creator.name(),creator.getNickName());
+            data.put(ProcessVariableNameEnum.creatorId.name(),creator.getId());
         }
+
 
         ProcessInstance start = runtimeService.createProcessInstanceBuilder()
                 .processDefinitionKey(processDefinitionKey)
                 .name(name)
                 .businessKey(businessKey).variables(data).start();
         ProcessInstanceVo processInstanceVo = FlowableUtil.procInsConvertProcInsVo(start);
-        executeTaskCallBack(processInstanceVo,null,TaskStatusEnum.init,false,null);
+        CallBackOtherParams callBackOtherParams=new CallBackOtherParams();
+        callBackOtherParams.setCreator(creator);
+        executeTaskCallBack(processInstanceVo,null,TaskStatusEnum.init,false,callBackOtherParams);
         log.info("流程启动,模型id->{},模型key->{},流程id->{},流程名称->{},流程业务编码->{}",start.getDeploymentId(),start.getProcessDefinitionKey(),start.getId(),start.getName(),start.getBusinessKey());
-
 
         //如果是启动审批,启动审批人员和当前审批人员相同，则直接通过
         if (startProcessInstance.isAutoExecuteTask()){
@@ -363,7 +361,7 @@ public class FlowableServiceImpl implements FlowableService {
 
 
     @Override
-    public List<TaskInfoVo> processAllTask(String processInstanceId) {
+    public List<TaskInfoVo> getProcessAllTask(String processInstanceId) {
         List<TaskInfoVo> taskInfoVos=new ArrayList<>();
 
         //查询已审批
@@ -407,7 +405,7 @@ public class FlowableServiceImpl implements FlowableService {
     }
 
     @Override
-    public List<TaskInfoVo> processActiveTaskWithoutData(String processInstanceId) {
+    public List<TaskInfoVo> getProcessActiveTaskWithoutData(String processInstanceId) {
         ProcessInstance processInstance = runtimeService.createProcessInstanceQuery().processInstanceId(processInstanceId).singleResult();
         List<TaskInfoVo> taskInfoVos=new ArrayList<>();
         if (processInstance==null){
@@ -427,7 +425,7 @@ public class FlowableServiceImpl implements FlowableService {
     }
 
     @Override
-    public long processActiveTaskCountWithoutData(String processInstanceId) {
+    public long getProcessActiveTaskCountWithoutData(String processInstanceId) {
         ProcessInstance processInstance = runtimeService.createProcessInstanceQuery().processInstanceId(processInstanceId).singleResult();
         if (processInstance==null){
             return 0;
@@ -470,6 +468,11 @@ public class FlowableServiceImpl implements FlowableService {
     }
 
     private void executeTaskCallBack(ProcessInstanceVo processInstance, TaskInfoVo taskInfoVo, TaskStatusEnum taskStatusEnum, boolean isFinish, CallBackOtherParams params){
+        if (TaskStatusEnum.deleteProcessDefinition.equals(taskStatusEnum)){
+            String processDefinitionKey = params.getProcessDefinitionKey();
+            FlowableUtil.deleteInstanceByProcessDefineKey(processDefinitionKey);
+            return;
+        }
         Map<String, Object> processVariables = processInstance.getProcessVariables();
         String listenerClassName = FlowableUtil.getMapVariable(processVariables,ProcessVariableNameEnum.listener.name());
         if (StrUtil.isNotBlank(listenerClassName)){
@@ -477,12 +480,38 @@ public class FlowableServiceImpl implements FlowableService {
             try {
                 String businessType = FlowableUtil.getMapVariable(processVariables,ProcessVariableNameEnum.businessType.name());
                 String businessKey = FlowableUtil.getMapVariable(processVariables,ProcessVariableNameEnum.businessKey.name());
+                String title = FlowableUtil.getMapVariable(processVariables,ProcessVariableNameEnum.title.name());
                 if (businessKey==null){
                     throw new CommonException("业务key为空，处理审批回调失败");
                 }
                 if (businessType==null){
                     throw new CommonException("业务type为空，处理审批回调失败");
                 }
+
+                if (TaskStatusEnum.init.equals(taskStatusEnum)){
+                    //获取是否存在旧的流程ID,存在则删除
+                    String oldProcessId = FlowableUtil.getProcessIdByBusiness(businessType, businessKey);
+                    if (StrUtil.isNotBlank(oldProcessId)){
+                        deleteProcess(oldProcessId);
+                    }
+                    //保留业务审批记录
+                    TcBusinessApprovalInstance instance=new TcBusinessApprovalInstance();
+                    instance.setBusinessId(businessKey);
+                    instance.setBusinessType(businessType);
+                    instance.setTitle(title);
+                    instance.setProcessId(processInstance.getId());
+                    instance.setProcessDefineId(processInstance.getProcessDefinitionId());
+                    instance.setProcessDefineKey(processInstance.getProcessDefinitionKey());
+                    FlowableUtil.saveOrUpdateInstance(instance,params.getCreator());
+                }else if (TaskStatusEnum.deleteProcess.equals(taskStatusEnum)){
+                    //删除业务审批记录
+                    FlowableUtil.deleteInstanceByProcessId(processInstance.getId());
+                }else {
+                    //更新业务审批状态
+                    FlowableUtil.updateInstanceStatus(businessType,businessKey,taskStatusEnum,isFinish);
+                }
+
+
                 if(taskInfoVo==null){
                     taskInfoVo=new TaskInfoVo();
                 }
@@ -490,7 +519,7 @@ public class FlowableServiceImpl implements FlowableService {
                     params=new CallBackOtherParams();
                 }
                 //获取当前审批任务人
-                List<TaskInfoVo> taskInfoVos = processActiveTaskWithoutData(processInstance.getId());
+                List<TaskInfoVo> taskInfoVos = getProcessActiveTaskWithoutData(processInstance.getId());
                 List<String> currentApproveUserIdList = taskInfoVos.stream().map(TaskInfoVo::getAssignee).collect(Collectors.toList());
 
                 beanByClass = (FlowableTaskListener) SpringBeanUtil.getBeanByClass(Class.forName(listenerClassName));
@@ -561,7 +590,7 @@ public class FlowableServiceImpl implements FlowableService {
             //流程执行
             taskService.complete(task.getId(),variable);
             //查询当前是否还存在任务
-            long count= processActiveTaskCountWithoutData(processInstance.getId());
+            long count= getProcessActiveTaskCountWithoutData(processInstance.getId());
             if (count==0){
                 isFinish=true;
             }
@@ -608,7 +637,7 @@ public class FlowableServiceImpl implements FlowableService {
 //            taskService.delegateTask(task.getId(),transferUserId);
 //            taskService.resolveTask(task.getId());
             executeTaskCallBack(processInstanceVo,taskInfoVo,taskStatusEnum,isFinish,params);
-        } else if (taskStatusEnum == TaskStatusEnum.delete){
+        } else if (taskStatusEnum == TaskStatusEnum.deleteProcess){
             isFinish=true;
             //删除流程
             FlowableService beanByClass = SpringBeanUtil.getBeanByClass(FlowableService.class);
@@ -624,7 +653,18 @@ public class FlowableServiceImpl implements FlowableService {
 
     @Override
     public void executeTask(ExecuteTask executeTask){
-        String processInstanceId = executeTask.getProcessInstanceId();
+        boolean useWithBusiness = executeTask.isUseWithBusiness();
+        String processInstanceId;
+        if (useWithBusiness){
+            String businessType = executeTask.getBusinessType();
+            String businessId = executeTask.getBusinessId();
+            processInstanceId=FlowableUtil.getProcessIdByBusiness(businessType, businessId);
+            if (StrUtil.isBlank(processInstanceId)){
+                throw new CommonException(StrUtil.format("业务->[{}][{}],对应流程ID不存在",businessType,businessId));
+            }
+        }else {
+            processInstanceId = executeTask.getProcessInstanceId();
+        }
         TaskExecuteActionTypeEnum executeActionType = executeTask.getExecuteActionType();
         ProcessInstance processInstance = runtimeService.createProcessInstanceQuery()
                 .processInstanceId(processInstanceId)
@@ -652,7 +692,7 @@ public class FlowableServiceImpl implements FlowableService {
             if (CollectionUtil.isEmpty(taskInfoVoList)){
                 throw new CommonException("无权限或无需执行审批");
             }
-            TaskInfoVo taskInfoVo=taskInfoVoList.get(0);
+            TaskInfoVo taskInfoVo=taskInfoVoList.getFirst();
             taskId = taskInfoVo.getId();
             executeTask.setUser(currentLoginUser);
             executeTask.setTaskId(taskId);
@@ -700,14 +740,6 @@ public class FlowableServiceImpl implements FlowableService {
     }
 
     @Override
-    public void deleteSuspendProcess(String processInstanceId) {
-        long count = historyService.createHistoricProcessInstanceQuery().processInstanceId(processInstanceId).count();
-        if (count!=0){
-            historyService.deleteHistoricProcessInstance(processInstanceId);
-        }
-    }
-
-    @Override
     public void deleteProcess(String processInstanceId) {
         //现在
         ProcessInstance processInstance = runtimeService.createProcessInstanceQuery()
@@ -720,26 +752,36 @@ public class FlowableServiceImpl implements FlowableService {
         if (processInstance!=null&&historicProcessInstance!=null){
             //先执行回调方法再删除流程
             ProcessInstanceVo processInstanceVo = FlowableUtil.procInsConvertProcInsVo(processInstance);
-            executeTaskCallBack(processInstanceVo,null,TaskStatusEnum.delete,true,null);
+            executeTaskCallBack(processInstanceVo,null,TaskStatusEnum.deleteProcess,true,null);
             runtimeService.deleteProcessInstance(processInstanceId,"删除");
             historyService.deleteHistoricProcessInstance(processInstanceId);
         }
         if (processInstance!=null&&historicProcessInstance==null){
             //先执行回调方法再删除流程
             ProcessInstanceVo processInstanceVo = FlowableUtil.procInsConvertProcInsVo(processInstance);
-            executeTaskCallBack(processInstanceVo,null,TaskStatusEnum.delete,true,null);
+            executeTaskCallBack(processInstanceVo,null,TaskStatusEnum.deleteProcess,true,null);
             runtimeService.deleteProcessInstance(processInstanceId,"删除");
         }
         if (processInstance==null&&historicProcessInstance!=null){
             //先执行回调方法再删除流程
             ProcessInstanceVo processInstanceVo = FlowableUtil.hisProcInsConvertProcInsVo(historicProcessInstance);
-            executeTaskCallBack(processInstanceVo,null,TaskStatusEnum.delete,true,null);
+            executeTaskCallBack(processInstanceVo,null,TaskStatusEnum.deleteProcess,true,null);
             historyService.deleteHistoricProcessInstance(processInstanceId);
         }
     }
 
     @Override
     public void deleteDeploymentById(String deploymentId) {
+        List<Deployment> list = repositoryService.createDeploymentQuery().deploymentId(deploymentId)
+                .list();
+        if (CollectionUtil.isEmpty(list)){
+            return;
+        }
+        for (Deployment deployment : list){
+            CallBackOtherParams params = new CallBackOtherParams();
+            params.setProcessDefinitionKey(deployment.getKey());
+            executeTaskCallBack(new ProcessInstanceVo(),null,TaskStatusEnum.deleteProcessDefinition,true,params);
+        }
         repositoryService.deleteDeployment(deploymentId,true);
     }
 
@@ -823,7 +865,7 @@ public class FlowableServiceImpl implements FlowableService {
         if (StrUtil.isBlank(processInstanceId)){
             throw new CommonException("流程id为空");
         }
-        List<TaskInfoVo> taskInfoVoList = processActiveTaskWithoutData(processInstanceId);
+        List<TaskInfoVo> taskInfoVoList = getProcessActiveTaskWithoutData(processInstanceId);
         if (CollectionUtil.isEmpty(taskInfoVoList)){
             throw new CommonException("无需执行审批");
         }
@@ -869,7 +911,7 @@ public class FlowableServiceImpl implements FlowableService {
                 .setAllowRollBackIdAndNameMapping(allowRollBackIdAndNameMapping);
 
 
-        List<TcUser> userList = userService.getUserList();
+        List<TcUser> userList = UserInfoUtil.getUserList();
         Map<String, String> userIdAndNameMapping= userList.stream().collect(Collectors.toMap(TcUser::getId,TcUser::getNickName));
         flowableExecuteVo.setUserIdAndNameMapping(userIdAndNameMapping);
 
@@ -897,7 +939,7 @@ public class FlowableServiceImpl implements FlowableService {
             if (CollectionUtil.isNotEmpty(variableDataList)){
                 variables=variableDataList.stream().collect(Collectors.groupingBy(VariableData::getKey,
                         Collectors.collectingAndThen(Collectors.toList(), list -> {
-                            VariableData variableData = list.get(0);
+                            VariableData variableData = list.getFirst();
                             return VariableDataTypeEnum.convertStrValueToObjValue(variableData);
                         })));
             }
@@ -970,7 +1012,7 @@ public class FlowableServiceImpl implements FlowableService {
         if (StrUtil.isBlank(userId)){
             throw new CommonException("userId不能为空");
         }
-        TcUser user = userService.selectById(userId);
+        TcUser user = UserInfoUtil.getUserById(userId);
         if (user==null){
             throw new CommonException("用户不存在");
         }
@@ -1011,12 +1053,12 @@ public class FlowableServiceImpl implements FlowableService {
         if (StrUtil.isBlank(processInstanceId)){
             throw new CommonException("流程ID为空");
         }
-        List<TaskInfoVo> taskInfoVoList = processAllTask(processInstanceId);
+        List<TaskInfoVo> taskInfoVoList = getProcessAllTask(processInstanceId);
         Map<String, TaskVariableVo> taskVariableVoMap=taskInfoVoList.stream()
                 .collect(Collectors.groupingBy(TaskInfoVo::getId,
                         Collectors.collectingAndThen(Collectors.toList(),list->{
 
-                            TaskInfoVo taskInfoVo = list.get(0);
+                            TaskInfoVo taskInfoVo = list.getFirst();
                             TaskVariableVo taskVariableVo=new TaskVariableVo();
                             taskVariableVo.setTaskId(taskInfoVo.getId());
                             taskVariableVo.setName(taskInfoVo.getName());
@@ -1111,6 +1153,11 @@ public class FlowableServiceImpl implements FlowableService {
         }
     }
 
+    @Override
+    public String getProcessIdByBusiness(String businessType, String businessKey) {
+        return FlowableUtil.getProcessIdByBusiness(businessType, businessKey);
+    }
+
     /**
      * 获取流程图
      */
@@ -1202,8 +1249,7 @@ public class FlowableServiceImpl implements FlowableService {
 //                .finished().taskWithoutDeleteReason().list();
 //        Map<String, List<Task>> actIdAndTaskMap = list.stream().collect(Collectors.groupingBy(TaskInfo::getTaskDefinitionKey));
         for (FlowElement flowElement:flowElements){
-            if (flowElement instanceof UserTask){
-                UserTask userTask= (UserTask) flowElement;
+            if (flowElement instanceof UserTask userTask){
                 String name = userTask.getName();
                 if (StrUtil.isNotBlank(name)&&name.startsWith("${")){
                     name=getExpressionValue(variables,name).toString();

@@ -10,7 +10,7 @@ import {message} from "@/utils/message";
 
 const columns = ref<ColumnDefine[]>([
   {label: "名称", prop: "name", show: true, type: ColumnTypeEnum.COMMON},
-  {label: "提醒用户", prop: "userList", show: true, type: 'userSelect'},
+  {label: "用户", prop: "userList", show: true, type: 'userSelect'},
 ])
 interface Props {
   configKey: string,
@@ -44,6 +44,15 @@ tableFn.saveFn = () => {
     openFlag.value = false
   })
 }
+
+const reBuildConfig = ()=>{
+  common.showMsgDialog('危险操作,将会清空配置和结构，仅适用于nameList变更').then(()=>{
+    common.handleRequestApi(mappingUserConfigApi.reBuildConfig(props.configKey)).then(()=>{
+      message('操作成功', {type: 'success'})
+      commonTableRef.value.getData()
+    })
+  })
+}
 </script>
 
 <template>
@@ -52,6 +61,7 @@ tableFn.saveFn = () => {
                 :queryInHeader="true" :show-selection="false"
                 :table-fn="tableFn" :table-button="tableButton" :dict-list="dictMapping">
     <template #button_end>
+      <el-button class="font-bold" size="small" type="primary" @click="reBuildConfig">重构配置</el-button>
       <slot name="button_end"/>
     </template>
     <template #columnItem="columnItem">

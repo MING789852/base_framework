@@ -7,7 +7,7 @@ export const routerArrays: Array<RouteConfigs> =
         {
           path: "/welcome",
           meta: {
-            title: "menus.hshome",
+            title: "menus.pureHome",
             icon: "ep:home-filled"
           }
         }
@@ -73,6 +73,7 @@ export type menuType = {
     rank?: number;
     showParent?: boolean;
     extraIcon?: string;
+    i18nLocale?: I18NLocale;
   };
   showTooltip?: boolean;
   parentId?: number;

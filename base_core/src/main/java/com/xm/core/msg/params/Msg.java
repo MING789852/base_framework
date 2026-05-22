@@ -3,7 +3,6 @@ package com.xm.core.msg.params;
 import lombok.Builder;
 import lombok.Data;
 
-import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
 

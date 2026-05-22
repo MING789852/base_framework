@@ -118,5 +118,31 @@ INSERT INTO `xxl_job_info`(`id`, `job_group`, `job_desc`, `add_time`, `update_ti
 INSERT INTO `xxl_job_user`(`id`, `username`, `password`, `role`, `permission`) VALUES (1, 'admin', 'e10adc3949ba59abbe56e057f20f883e', 1, NULL);
 INSERT INTO `xxl_job_lock` ( `lock_name`) VALUES ( 'schedule_lock');
 
+
+# 升级3.4.0
+INSERT INTO `xxl_job_group`(`app_name`, `title`, `address_type`, `address_list`, `update_time`)
+VALUES ('xxl-job-executor-sample-ai', 'AI执行器Sample', 0, NULL, now());
+-- 1、用户表password字段需要调整长度，执行如下命令
+ALTER TABLE xxl_job_user
+    MODIFY COLUMN `password` varchar(100) NOT NULL COMMENT '密码加密信息';
+ALTER TABLE xxl_job_user
+    ADD COLUMN `token` varchar(100) DEFAULT NULL COMMENT '登录token';
+-- 2、存量用户密码需要修改，可执行如下命令将密码初始化 “123456”；也可以自行通过 “SHA256Tool.sha256” 工具生成其他初始化密码；
+UPDATE xxl_job_user t SET t.password = '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92' WHERE t.username = 'admin';
+-- 任务日志表：添加索引
+create index I_jobgroup on xxl_job_log (job_group);
+-- 执行器表：修改字段长度
+alter table xxl_job_group
+    modify title varchar(64) not null comment '执行器名称';
+-- 执行器注册表：修改自增ID类型
+alter table xxl_job_registry
+    modify id bigint(20)   NOT NULL AUTO_INCREMENT;
+-- 任务表：修改字段长度
+alter table xxl_job_info
+    modify executor_param text null comment '任务参数';
+-- 日志表：修改字段长度
+alter table xxl_job_log
+    modify executor_param text null comment '任务参数';
+
 commit;
 

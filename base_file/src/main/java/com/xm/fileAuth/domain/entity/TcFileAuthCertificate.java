@@ -1,9 +1,10 @@
 package com.xm.fileAuth.domain.entity;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Date;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.Size;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 @Data
@@ -70,5 +71,6 @@ public class TcFileAuthCertificate implements Serializable {
     */
     private Date operateTime;
 
+    @Serial
     private static final long serialVersionUID = 1L;
 }

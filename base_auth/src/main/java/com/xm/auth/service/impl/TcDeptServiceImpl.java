@@ -7,21 +7,18 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.xm.advice.exception.exception.CommonException;
 import com.xm.auth.domain.entity.*;
-import com.xm.auth.domain.vo.TcDeptVo;
-import com.xm.auth.domain.vo.UserAndDeptVo;
+import com.xm.auth.domain.vo.*;
 import com.xm.auth.mapper.TcDeptMapper;
-import com.xm.auth.mapper.TcUserRoleRelMapper;
 import com.xm.auth.service.*;
+import com.xm.core.params.dictTree.DictTree;
 import com.xm.module.core.params.QueryData;
+import com.xm.util.auth.UserInfoUtil;
 import com.xm.util.bean.SpringBeanUtil;
-import com.xm.util.id.SnowIdUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Date;
-import java.util.List;
+import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -30,22 +27,48 @@ public class TcDeptServiceImpl implements TcDeptService {
 
     private final TcDeptMapper tcDeptMapper;
 
-    private final TcUserService userService;
+    private final TcUserDeptRelService tcUserDeptRelService;
 
-    private final UserDeptRelService userDeptRelService;
+    private final TcDeptRoleRelService tcDeptRoleRelService;
 
-    private final TcRoleService roleService;
-
-    private final TcUserRoleRelMapper userRoleRelMapper;
+    private final List<ExternalDeptService> externalDeptServiceList;
 
     @Override
     public String initDept() {
-        ExternalDeptService externalDeptService=SpringBeanUtil.getBeanByClass(ExternalDeptService.class);
-        return externalDeptService.initDept();
+        if (CollectionUtil.isEmpty(externalDeptServiceList)){
+            throw new CommonException("无配置部门初始化服务");
+        }
+        //先获取旧部门
+        List<TcDept> oldDeptList = tcDeptMapper.selectList(new QueryWrapper<>());
+        //初始化部门
+        for (ExternalDeptService externalDeptService : externalDeptServiceList){
+            externalDeptService.initDept();
+        }
+        //判断旧部门是否还存在
+        if (CollectionUtil.isNotEmpty(oldDeptList)){
+            List<TcDept> newDeptList = tcDeptMapper.selectList(new QueryWrapper<>());
+            Map<String, TcDept> newDeptIdMap = Optional.ofNullable(newDeptList).
+                    orElse(new ArrayList<>()).stream().collect(Collectors.toMap(TcDept::getId, Function.identity()));
+
+            List<TcDept> deleteDeptList = new ArrayList<>();
+            for (TcDept oldDept : oldDeptList){
+                if (!newDeptIdMap.containsKey(oldDept.getId())){
+                    deleteDeptList.add(oldDept);
+                }
+            }
+            if (CollectionUtil.isNotEmpty(deleteDeptList)){
+                List<String> deleteDeptIdList = deleteDeptList.stream().map(TcDept::getId).toList();
+                //删除部门用户关联
+                tcUserDeptRelService.delRelatedByDeptId(deleteDeptIdList);
+                //删除部门角色关联
+                tcDeptRoleRelService.deleteRelByDeptIdList(deleteDeptIdList);
+            }
+        }
+        return "操作成功";
     }
 
     @Override
-    public List<TcDeptVo> selectByList(QueryData<TcDeptVo> queryData) {
+    public List<TcDeptVo> selectAllWithLevelByList(QueryData<TcDeptVo> queryData) {
         QueryWrapper<TcDeptVo> queryWrapper = queryData.generateQueryWrapper();
         queryWrapper.eq("level",1);
         TcDeptService beanByClass = SpringBeanUtil.getBeanByClass(TcDeptService.class);
@@ -82,7 +105,7 @@ public class TcDeptServiceImpl implements TcDeptService {
         queryWrapper.eq("id",id);
         List<TcDeptVo> tcDeptVoList=tcDeptMapper.selectByList(queryWrapper);
         if (CollectionUtil.isNotEmpty(tcDeptVoList)){
-            TcDeptVo tcDeptVo = tcDeptVoList.get(0);
+            TcDeptVo tcDeptVo = tcDeptVoList.getFirst();
             List<TcDeptVo> children=recursionFindChildren(tcDeptVo);
             if (CollectionUtil.isNotEmpty(children)){
                 tcDeptVo.setIsLeaf(false);
@@ -94,6 +117,63 @@ public class TcDeptServiceImpl implements TcDeptService {
         }else {
             return null;
         }
+    }
+
+    @Override
+    public DeptInfoVo findInfoByDeptId(String deptId) {
+        DeptInfoVo  infoVo=new DeptInfoVo();
+        List<DeptAndUserVo> deptAndUserVoList =new ArrayList<>();
+        List<DeptAndRoleVo> deptAndRoleVoList = new ArrayList<>();
+        infoVo.setDeptAndUserVoList(deptAndUserVoList);
+        infoVo.setDeptAndRoleVoList(deptAndRoleVoList);
+
+        LambdaQueryWrapper<TcDept> tcDeptLambdaQueryWrapper=new LambdaQueryWrapper<>();
+        tcDeptLambdaQueryWrapper.eq(TcDept::getId,deptId);
+        List<TcDept> allDeptWithChild = tcDeptMapper.getAllDeptWithChild(tcDeptLambdaQueryWrapper);
+        //部门去重
+        allDeptWithChild=Optional.ofNullable(allDeptWithChild)
+                .orElse(new ArrayList<>()).stream()
+                .collect(Collectors.toMap(TcDept::getId,Function.identity(),(k1,k2)->k1))
+                .values().stream().toList();
+        //查询部门以及子部门用户
+        if (CollectionUtil.isNotEmpty(allDeptWithChild)){
+            for (TcDept tcDept : allDeptWithChild){
+                List<String> userIdListByDeptId = tcUserDeptRelService.getUserIdListByDeptId(Collections.singletonList(tcDept.getId()));
+                if (CollectionUtil.isNotEmpty(userIdListByDeptId)){
+                    List<TcUser> userList = UserInfoUtil.getUserListByIdList(userIdListByDeptId);
+                    if (CollectionUtil.isNotEmpty(userList)){
+                      for (TcUser user : userList){
+                          DeptAndUserVo deptAndUserVo = new DeptAndUserVo();
+                          deptAndUserVo.setUserId(user.getId());
+                          deptAndUserVo.setUserName(user.getUsername());
+                          deptAndUserVo.setNickName(user.getNickName());
+                          deptAndUserVo.setDeptName(tcDept.getName());
+                          deptAndUserVo.setDeptId(tcDept.getId());
+                          deptAndUserVoList.add(deptAndUserVo);
+                      }
+                    }
+                }
+            }
+        }
+
+        //查询父子部门角色
+        if (CollectionUtil.isNotEmpty(allDeptWithChild)){
+            for (TcDept dept:allDeptWithChild){
+                List<TcRole> roleListByDept = tcDeptRoleRelService.getRoleListByDept(Collections.singletonList(dept.getId()));
+                if (CollectionUtil.isNotEmpty(roleListByDept)){
+                    for (TcRole role : roleListByDept){
+                        DeptAndRoleVo deptAndRoleVo = new DeptAndRoleVo();
+                        deptAndRoleVo.setRoleId(role.getId());
+                        deptAndRoleVo.setRoleName(role.getRoleName());
+                        deptAndRoleVo.setRoleCode(role.getRoleCode());
+                        deptAndRoleVo.setDeptName(dept.getName());
+                        deptAndRoleVo.setDeptId(dept.getId());
+                        deptAndRoleVoList.add(deptAndRoleVo);
+                    }
+                }
+            }
+        }
+        return infoVo;
     }
 
     private List<TcDeptVo> recursionFindChildren(TcDeptVo parent){
@@ -114,75 +194,6 @@ public class TcDeptServiceImpl implements TcDeptService {
         return tcDeptVoList;
     }
 
-    @Override
-    public List<TcDeptVo> findChildrenList(TcDeptVo parent){
-        QueryWrapper<TcDeptVo> queryWrapper=new QueryWrapper<>();
-        queryWrapper.eq("parent_id",parent.getId());
-        List<TcDeptVo> tcDeptVoList=tcDeptMapper.selectByList(queryWrapper);
-        if (CollectionUtil.isNotEmpty(tcDeptVoList)){
-            tcDeptVoList.forEach(item->{
-                item.setIsLeaf(false);
-                item.setChildren(new ArrayList<>());
-            });
-        }
-        return tcDeptVoList;
-    }
-
-    @Override
-    public List<UserAndDeptVo> findUserAndDeptRefByDeptId(String deptId) {
-        QueryWrapper<TcDeptVo> queryWrapper =new QueryWrapper<>();
-        queryWrapper.eq("id",deptId);
-        TcDeptService beanByClass = SpringBeanUtil.getBeanByClass(TcDeptService.class);
-        TcDeptVo tcDeptVo = beanByClass.selectOne(deptId);
-        if (tcDeptVo==null){
-            return new ArrayList<>();
-        }
-        List<UserAndDeptVo> userAndDeptVoList=new ArrayList<>();
-        recursionUserAndDeptRef(userAndDeptVoList, Collections.singletonList(tcDeptVo));
-        return userAndDeptVoList;
-    }
-
-    @Override
-    public List<TcDept> selectDeptByDeptNameList(List<String> deptNameList) {
-        LambdaQueryWrapper<TcDept> deptLambdaQueryWrapper=new LambdaQueryWrapper<>();
-        deptLambdaQueryWrapper.in(TcDept::getName,deptNameList);
-        return tcDeptMapper.selectList(deptLambdaQueryWrapper);
-    }
-
-    private void recursionUserAndDeptRef(List<UserAndDeptVo> userAndDeptVoList,List<TcDeptVo> deptVoList){
-        LambdaQueryWrapper<TcUserDeptRel> userDeptRelLambdaQueryWrapper=new LambdaQueryWrapper<>();
-        LambdaQueryWrapper<TcUser> userLambdaQueryWrapper=new LambdaQueryWrapper<>();
-        if (CollectionUtil.isNotEmpty(deptVoList)){
-            for (TcDeptVo deptVo:deptVoList){
-                userDeptRelLambdaQueryWrapper.clear();
-                userDeptRelLambdaQueryWrapper.eq(TcUserDeptRel::getDeptId,deptVo.getId())
-                        .eq(TcUserDeptRel::getJudgeEnable,1);
-                List<TcUserDeptRel> userDeptRelList=userDeptRelService.getMapper().selectList(userDeptRelLambdaQueryWrapper);
-
-                if (CollectionUtil.isNotEmpty(userDeptRelList)){
-                    List<String> userIdList = userDeptRelList.stream().map(TcUserDeptRel::getUserId).collect(Collectors.toList());
-                    userLambdaQueryWrapper.clear();
-                    userLambdaQueryWrapper.in(TcUser::getId,userIdList).eq(TcUser::getJudgeEnable,1);
-                    List<TcUser> tcUserList = userService.getMapper().selectList(userLambdaQueryWrapper);
-                    if (CollectionUtil.isNotEmpty(tcUserList)){
-                        for (TcUser user:tcUserList){
-                            UserAndDeptVo userAndDeptVo=new UserAndDeptVo();
-                            userAndDeptVo.setDeptName(deptVo.getName());
-                            userAndDeptVo.setDeptId(deptVo.getId());
-                            userAndDeptVo.setUserName(user.getNickName());
-                            userAndDeptVo.setUserId(user.getId());
-
-                            userAndDeptVoList.add(userAndDeptVo);
-                        }
-                    }
-                }
-                if (CollectionUtil.isNotEmpty(deptVo.getChildren())){
-                    recursionUserAndDeptRef(userAndDeptVoList,deptVo.getChildren());
-                }
-            }
-        }
-    }
-
 
     @Override
     @DSTransactional(rollbackFor = Exception.class)
@@ -192,76 +203,75 @@ public class TcDeptServiceImpl implements TcDeptService {
     }
 
     @Override
-    @DSTransactional(rollbackFor = Exception.class)
-    public String allocateRoleToDept(String deptId, List<String> roleIdList) {
-        if (CollectionUtil.isEmpty(roleIdList)){
-            return "角色为空";
-        }
-        TcDeptService beanByClass = SpringBeanUtil.getBeanByClass(TcDeptService.class);
-        TcDeptVo tcDeptVo = beanByClass.selectOne(deptId);
-        List<TcUser> userList=new ArrayList<>();
-        recursionGetDeptUser(userList, Collections.singletonList(tcDeptVo));
-        if (CollectionUtil.isNotEmpty(userList)){
-            LambdaQueryWrapper<TcRole> roleLambdaQueryWrapper=new LambdaQueryWrapper<>();
-            LambdaQueryWrapper<TcUserRoleRel> relLambdaQueryWrapper=new LambdaQueryWrapper<>();
-            Date now = new Date();
-            for (String roleId:roleIdList){
-                roleLambdaQueryWrapper.clear();
-                roleLambdaQueryWrapper.eq(TcRole::getId,roleId).eq(TcRole::getJudgeEnable,1);
-                TcRole role = roleService.getMapper().selectOne(roleLambdaQueryWrapper);
-                if (role==null){
-                    continue;
-                }
-                for (TcUser user:userList){
-                    relLambdaQueryWrapper.clear();
-                    relLambdaQueryWrapper
-                            .eq(TcUserRoleRel::getUserId,user.getId())
-                            .eq(TcUserRoleRel::getRoleId,role.getId())
-                            .eq(TcUserRoleRel::getJudgeEnable,1);
-                    Long count = userRoleRelMapper.selectCount(relLambdaQueryWrapper);
-                    if (count.intValue()==0){
-                        TcUserRoleRel userRoleRel=new TcUserRoleRel();
-                        userRoleRel.setUserId(user.getId());
-                        userRoleRel.setRoleId(role.getId());
-                        userRoleRel.setCreateUser("system");
-                        userRoleRel.setCreateDate(now);
-                        userRoleRel.setId(SnowIdUtil.getSnowId());
-                        userRoleRel.setJudgeEnable(1);
-
-                        userRoleRelMapper.insert(userRoleRel);
-                    }
-                }
-            }
-        }
-
-        return "操作成功";
+    public List<TcDept> getAllDeptWithParentAndChild(List<String> deptIdList) {
+        LambdaQueryWrapper<TcDept> wrapper=new LambdaQueryWrapper<>();
+        wrapper.in(TcDept::getId,deptIdList);
+        return tcDeptMapper.getAllDeptWithParentAndChild(wrapper);
     }
 
-
-    private void recursionGetDeptUser(List<TcUser> userList,List<TcDeptVo> deptVoList){
-        LambdaQueryWrapper<TcUserDeptRel> userDeptRelLambdaQueryWrapper=new LambdaQueryWrapper<>();
-        LambdaQueryWrapper<TcUser> userLambdaQueryWrapper=new LambdaQueryWrapper<>();
-        if (CollectionUtil.isNotEmpty(deptVoList)){
-            for (TcDeptVo deptVo:deptVoList){
-                userDeptRelLambdaQueryWrapper.clear();
-                userDeptRelLambdaQueryWrapper.eq(TcUserDeptRel::getDeptId,deptVo.getId())
-                        .eq(TcUserDeptRel::getJudgeEnable,1);
-                List<TcUserDeptRel> userDeptRelList=userDeptRelService.getMapper().selectList(userDeptRelLambdaQueryWrapper);
-
-                if (CollectionUtil.isNotEmpty(userDeptRelList)){
-                    List<String> userIdList = userDeptRelList.stream().map(TcUserDeptRel::getUserId).collect(Collectors.toList());
-                    userLambdaQueryWrapper.clear();
-                    userLambdaQueryWrapper.in(TcUser::getId,userIdList).eq(TcUser::getJudgeEnable,1);
-                    List<TcUser> tcUserList = userService.getMapper().selectList(userLambdaQueryWrapper);
-                    if (CollectionUtil.isNotEmpty(tcUserList)){
-                        userList.addAll(tcUserList);
-                    }
-                }
-                if (CollectionUtil.isNotEmpty(deptVo.getChildren())){
-                    recursionGetDeptUser(userList,deptVo.getChildren());
-                }
-            }
-        }
+    @Override
+    public List<TcDept> getAllDeptWithChild(List<String> deptIdList) {
+        LambdaQueryWrapper<TcDept> wrapper=new LambdaQueryWrapper<>();
+        wrapper.in(TcDept::getId,deptIdList);
+        return tcDeptMapper.getAllDeptWithChild(wrapper);
     }
 
+    @Override
+    public List<TcRole> getDeptRoleByDeptId(String deptId) {
+        if (StrUtil.isEmpty(deptId)){
+            return new ArrayList<>();
+        }
+        List<TcRole> roleListByDept = tcDeptRoleRelService.getRoleListByDept(Collections.singletonList(deptId));
+        return Optional.ofNullable(roleListByDept).orElse(new ArrayList<>());
+    }
+
+    @Override
+    public String unRelDeptAndRole(String roleId, String deptId) {
+        if (StrUtil.isBlank(roleId)){
+            throw new CommonException("角色id为空");
+        }
+        if (StrUtil.isBlank(deptId)){
+            throw new CommonException("部门id为空");
+        }
+        return tcDeptRoleRelService.deleteRelDeptAndRole(roleId,deptId);
+    }
+
+    @Override
+    public List<DictTree> getDeptTree() {
+        int level=1;
+        List<TcDeptVo> tcDeptVos = selectAllByList(new QueryData<>());
+        List<TcDeptVo> topDeptVoList = tcDeptVos.stream().filter(item -> level == item.getLevel()).collect(Collectors.toList());
+        Map<String, List<TcDeptVo>> parentIdMapping = tcDeptVos.stream().collect(Collectors.groupingBy(TcDeptVo::getParentId));
+        List<DictTree> deptDictTreeList=convertDeptToDictTreeRecursion(topDeptVoList,parentIdMapping);
+        if (CollectionUtil.isEmpty(deptDictTreeList)){
+            deptDictTreeList=new ArrayList<>();
+        }
+        return deptDictTreeList;
+    }
+
+    private List<DictTree> convertDeptToDictTreeRecursion(List<TcDeptVo> deptVoList,Map<String, List<TcDeptVo>> parentIdMapping){
+        if (CollectionUtil.isEmpty(parentIdMapping)){
+            return null;
+        }
+        if (CollectionUtil.isEmpty(deptVoList)){
+            return null;
+        }
+        List<DictTree> dictTreeList=new ArrayList<>();
+        for (TcDeptVo tcDeptVo:deptVoList){
+            DictTree tree=new DictTree();
+            tree.setLabel(tcDeptVo.getName());
+            tree.setValue(tcDeptVo.getId());
+
+            List<TcDeptVo> childrenDeptVoList=parentIdMapping.get(tcDeptVo.getId());
+            if (CollectionUtil.isEmpty(childrenDeptVoList)){
+                tree.setChildren(null);
+                tree.setIsLeaf(true);
+            }else {
+                tree.setChildren(convertDeptToDictTreeRecursion(childrenDeptVoList,parentIdMapping));
+                tree.setIsLeaf(false);
+            }
+            dictTreeList.add(tree);
+        }
+        return dictTreeList;
+    }
 }

@@ -1,11 +1,14 @@
 <script setup lang="ts">
 
-import {computed, onMounted, ref} from "vue";
+import {computed, onMounted, ref, watch} from "vue";
 import { VueDraggable } from 'vue-draggable-plus'
 import {cloneDeep, isNullOrUnDef} from "@pureadmin/utils";
 import common from "@/utils/common";
 import columnConfigApi from "@/api/columnConfigApi";
 import {message} from "@/utils/message";
+import {useI18n} from 'vue-i18n'
+import i18nUtil from "@/utils/i18nUtil";
+const { t } = useI18n();
 
 interface ColumnConfig {
   //组名称
@@ -25,11 +28,18 @@ interface ColumnConfig {
 }
 const props = withDefaults(defineProps<ColumnConfig>(), {
   sortableEdit: false,
-  title: '列配置',
+  title: '',
   saveDataBase: true,
   global: true,
   initLoadDataBase: true
 })
+const titleLocale = computed(()=>{
+  if (props.title){
+    return props.title
+  }
+  return  t('columnConfig.title')
+})
+
 const groupName = defineModel<string>('groupName',{required: true})
 const showFlag = defineModel<boolean>('showFlag',{required: true})
 const defaultColumnsDataProp = defineModel<ColumnDefine[]>("defaultColumns",{required:false})
@@ -57,6 +67,7 @@ const columnsData = computed({
 const emits=defineEmits(['save'])
 
 
+
 const loadColumnsConfig = async (defaultColumns?:ColumnDefine[],groupNameParams?:string) => {
   //加载列配置
   let data = {
@@ -78,6 +89,11 @@ onMounted(() => {
       loadColumnsConfig()
     }
   }
+})
+
+watch([groupName], (newValue, oldValue) => {
+  console.log(`列配置groupName变动${oldValue}->${newValue}`)
+  loadColumnsConfig()
 })
 
 const reset = () => {
@@ -142,7 +158,7 @@ const childrenTitle = ref('')
 const childrenColumnConfigRef = ref()
 let saveChildrenColumnConfig: (children:ColumnDefine[]) => void = ()=>{}
 const childrenColumnConfig = (row:any)=>{
-  childrenTitle.value = row['label'] + '列配置'
+  childrenTitle.value = row['label'] + titleLocale.value
   childrenColumn.value = row['children']
   childrenColumnConfigFlag.value = true
   saveChildrenColumnConfig = (childrenList:ColumnDefine[])=>{
@@ -157,6 +173,10 @@ const childrenColumnConfig = (row:any)=>{
     row['children'] = childrenList
     row['show'] = parentShow
   }
+}
+
+const getLabelName=(item:ColumnDefine)=>{
+  return i18nUtil.getI18NLocaleValue(item.label,item.i18nLocale)
 }
 
 defineExpose({
@@ -175,7 +195,7 @@ defineExpose({
                   :save-data-base="false"
                   @save="saveChildrenColumnConfig"/>
 
-    <el-dialog v-model="showFlag" style="font-size: 12px;" destroy-on-close :title="title" append-to-body width="800" top="5vh">
+    <el-dialog v-model="showFlag" style="font-size: 12px;" destroy-on-close :title="titleLocale" append-to-body width="800" top="5vh">
       <template #default>
         <VueDraggable v-model="columnsData" :animation="150" target="tbody">
           <el-table
@@ -183,35 +203,35 @@ defineExpose({
               :data="columnsData"
               height="600"
               :border="false">
-            <el-table-column header-align="center" align="center" label="列名">
+            <el-table-column header-align="center" align="center" :label="$t('columnConfig.columns.columnName')">
               <template #default="scope">
-                {{scope.row['label']}}
+                {{getLabelName(scope.row)}}
               </template>
             </el-table-column>
-            <el-table-column header-align="center" align="center" label="列宽" width="120">
+            <el-table-column header-align="center" align="center" :label="$t('columnConfig.columns.columnWidth')" width="120">
               <template #default="scope">
                 <el-input v-model="scope.row['width']"/>
               </template>
             </el-table-column>
-            <el-table-column header-align="center" align="center" label="是否展示" width="120">
+            <el-table-column header-align="center" align="center" :label="$t('columnConfig.columns.judgeShow')" width="120">
               <template #default="scope">
                 <el-checkbox v-model="scope.row['show']" @change="(checkboxValue)=>{showChange(checkboxValue,scope.row)}"/>
               </template>
             </el-table-column>
-            <el-table-column header-align="center" align="center" label="是否固定" width="120">
+            <el-table-column header-align="center" align="center" :label="$t('columnConfig.columns.judgeFixed')" width="120">
               <template #default="scope">
                 <el-checkbox v-model="scope.row['fixed']" @change="(checkboxValue)=>{fixedChange(checkboxValue,scope.row)}"/>
               </template>
             </el-table-column>
-            <el-table-column v-if="sortableEdit" header-align="center" align="center" label="是否可排序" width="120">
+            <el-table-column v-if="sortableEdit" header-align="center" align="center" :label="$t('columnConfig.columns.judgeSort')" width="120">
               <template #default="scope">
                 <el-checkbox v-model="scope.row['sortable']"/>
               </template>
             </el-table-column>
-            <el-table-column header-align="center" align="center" label="子项" width="120">
+            <el-table-column header-align="center" align="center" :label="$t('columnConfig.columns.subItem')" width="120">
               <template #default="scope">
                 <div v-if="!isNullOrUnDef(scope.row['children'])">
-                  <el-button size="small" @click="childrenColumnConfig(scope.row)">配置</el-button>
+                  <el-button size="small" @click="childrenColumnConfig(scope.row)">{{$t('columnConfig.buttons.config')}}</el-button>
                 </div>
               </template>
             </el-table-column>
@@ -221,12 +241,12 @@ defineExpose({
 
       <template #footer>
         <div class="dialog-footer">
-          <el-button  @click="showFlag = false">取消</el-button>
+          <el-button  @click="showFlag = false">{{$t('columnConfig.buttons.cancel')}}</el-button>
           <el-button  v-if="!isNullOrUnDef(defaultColumnsDataProp)" type="warning" @click="reset">
-            还原默认配置
+            {{$t('columnConfig.buttons.reset')}}
           </el-button>
           <el-button  type="primary" @click="save">
-            保存
+            {{$t('columnConfig.buttons.save')}}
           </el-button>
         </div>
       </template>

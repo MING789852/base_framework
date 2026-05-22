@@ -1,6 +1,6 @@
 package com.xm.util.valid;
 
-import javax.validation.GroupSequence;
+import jakarta.validation.GroupSequence;
 
 public class ValidGroup {
     public interface Insert{}

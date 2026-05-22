@@ -5,24 +5,30 @@
     <modelVersion>4.0.0</modelVersion>
 
     <properties>
-        <maven.compiler.source>8</maven.compiler.source>
-        <maven.compiler.target>8</maven.compiler.target>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <org.projectlombok.version>1.18.26</org.projectlombok.version>
-        <mybatis-plus.version>3.5.7</mybatis-plus.version>
-        <hutool.version>5.8.32</hutool.version>
-        <springBoot.version>2.7.12</springBoot.version>
-        <druid.version>1.2.23</druid.version>
-        <dynamic.datasource.version>4.3.1</dynamic.datasource.version>
-        <sqlserver.version>12.2.0.jre8</sqlserver.version>
+        <org.projectlombok.version>1.18.30</org.projectlombok.version>
+        <mybatis-plus.version>3.5.16</mybatis-plus.version>
+        <hutool.version>5.8.40</hutool.version>
+        <springBoot.version>3.2.5</springBoot.version>
+        <druid.version>1.2.24</druid.version>
+        <dynamic.datasource.version>4.5.0</dynamic.datasource.version>
+        <sqlserver.version>12.6.1.jre11</sqlserver.version>
         <mysql.version>8.0.33</mysql.version>
         <freemarker.version>2.3.33</freemarker.version>
+
+        <java.version>21</java.version>
+        <maven.compiler.source>${java.version}</maven.compiler.source>
+        <maven.compiler.target>${java.version}</maven.compiler.target>
+
+
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+        <maven.compiler.encoding>UTF-8</maven.compiler.encoding>
     </properties>
 
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>2.7.12</version>
+        <version>3.2.5</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
 
@@ -50,14 +56,26 @@
         <module>base_flowable</module>
         <module>base_form</module>
         <module>base_mini_program</module>
-        <module>base_kafka</module>
 
-
+        <module>base_business_other</module>
+        <module>base_business_quality</module>
+        <module>base_business_rd</module>
         <module>base_business_demo</module>
+        <module>base_business_interface</module>
+        <module>base_business_weight</module>
+        <module>base_business_customhouse</module>
+        <module>base_otherSystem</module>
+        <module>base_kafka</module>
+        <module>base_business_product</module>
     </modules>
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>com.alibaba</groupId>
+                <artifactId>druid-spring-boot-3-starter</artifactId>
+                <version>${druid.version}</version>
+            </dependency>
             <!-- freemarker -->
             <dependency>
                 <groupId>org.freemarker</groupId>
@@ -79,13 +97,18 @@
             <!--多数据源配置-->
             <dependency>
                 <groupId>com.baomidou</groupId>
-                <artifactId>dynamic-datasource-spring-boot-starter</artifactId>
+                <artifactId>dynamic-datasource-spring-boot3-starter</artifactId>
                 <version>${dynamic.datasource.version}</version>
             </dependency>
             <!-- mybatis plus 管理 -->
             <dependency>
                 <groupId>com.baomidou</groupId>
-                <artifactId>mybatis-plus-boot-starter</artifactId>
+                <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-jsqlparser</artifactId>
                 <version>${mybatis-plus.version}</version>
             </dependency>
             <!--hutool工具包-->
@@ -114,15 +137,34 @@
         <pluginManagement>
             <plugins>
                 <plugin>
-                    <groupId>org.apache.maven.plugins</groupId>
-                    <artifactId>maven-compiler-plugin</artifactId>
-                    <configuration>
-                        <source>${maven.compiler.source}</source>
-                        <target>${maven.compiler.target}</target>
-                        <encoding>${project.build.sourceEncoding}</encoding>
-                    </configuration>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-maven-plugin</artifactId>
+                    <version>${springBoot.version}</version>
                 </plugin>
             </plugins>
         </pluginManagement>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <annotationProcessorPaths>
+                        <!-- 明确指定 Lombok -->
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>${org.projectlombok.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                    <encoding>${maven.compiler.encoding}</encoding>
+                    <source>${maven.compiler.source}</source>
+                    <target>${maven.compiler.target}</target>
+                    <compilerArgs>
+                        <arg>-encoding</arg>
+                        <arg>UTF-8</arg>
+                    </compilerArgs>
+                </configuration>
+            </plugin>
+        </plugins>
     </build>
 </project>

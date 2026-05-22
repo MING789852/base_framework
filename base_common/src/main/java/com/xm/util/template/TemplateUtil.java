@@ -3,14 +3,12 @@ package com.xm.util.template;
 import com.xm.advice.exception.exception.CommonException;
 import com.xm.util.bean.SpringBeanUtil;
 import com.xm.util.id.SnowIdUtil;
-import com.xm.util.pdf.HtmlToPdfUtil;
 import freemarker.template.Configuration;
 import freemarker.template.Template;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.File;
 import java.io.FileWriter;
-import java.io.IOException;
 import java.io.StringWriter;
 
 @Slf4j

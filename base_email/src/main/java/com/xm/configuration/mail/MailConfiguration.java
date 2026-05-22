@@ -44,6 +44,14 @@ public class MailConfiguration {
         sender.setDefaultEncoding("UTF-8");
         sender.setJavaMailProperties(properties);
 
+
+        // 验证配置
+        log.info("【邮件服务配置】 - Host: {}, Port: {}, SSL: {}, Username: {}",
+                mailProperty.getHost(),
+                mailProperty.getPort(),
+                mailProperty.isSsl(),
+                mailProperty.getUsername());
+
         return sender;
     }
 }

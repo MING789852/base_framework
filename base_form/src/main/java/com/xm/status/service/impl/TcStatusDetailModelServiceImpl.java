@@ -54,10 +54,7 @@ public class TcStatusDetailModelServiceImpl implements TcStatusDetailModelServic
             throw new CommonException("数据为空");
         }
         Date now=new Date();
-        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrToken();
-        if (currentLoginUserBySession==null){
-            throw new CommonException("未登录，无权限操作");
-        }
+        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrTokenNotNull();
         ValidationUtils.validateEntityListIgnore(list, Collections.singletonList("id"));
         for (TcStatusDetailModel detailModel:list){
             if (StrUtil.isBlank(detailModel.getId())){

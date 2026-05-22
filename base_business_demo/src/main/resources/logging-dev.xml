@@ -1,128 +1,149 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<configuration>
+<configuration scan="true" scanPeriod="60 seconds">
+    <!-- scan 属性：启用配置文件动态扫描，当文件变更时自动重载，周期为60秒 -->
+
+    <!-- 定义日志格式转换规则，用于控制台彩色输出和异常信息格式化 -->
+    <conversionRule conversionWord="clr" converterClass="org.springframework.boot.logging.logback.ColorConverter" />
+    <conversionRule conversionWord="wex" converterClass="org.springframework.boot.logging.logback.WhitespaceThrowableProxyConverter" />
+    <conversionRule conversionWord="wEx" converterClass="org.springframework.boot.logging.logback.ExtendedWhitespaceThrowableProxyConverter" />
+
+    <!-- 设置日志上下文名称 -->
     <contextName>logFile</contextName>
-    <!-- 日志文件存放的路径【可替换】 -->
-    <property name="LOG_PATH" value="logs"/>
-    <!--日志格式  %logger默认不给长度，显示全类路径名不使用缩写-->
-<!--    <property name="LOG_PATTERN"  value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"/>-->
-    <property name="LOG_PATTERN"  value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger - %msg%n"/>
-    <!-- 应用名称【可替换】 -->
-    <property name="APPDIR" value="sys"/>
 
-    <!-- error file -->
-    <appender name="FILE_ERROR" class="ch.qos.logback.core.rolling.RollingFileAppender">
-        <file>${LOG_PATH}/log-error.log</file>
-        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
-            <fileNamePattern>${LOG_PATH}/${APPDIR}/error/log-error-%d{yyyy-MM-dd}.%i.log</fileNamePattern>
-            <timeBasedFileNamingAndTriggeringPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP">
-                <maxFileSize>100MB</maxFileSize>
-            </timeBasedFileNamingAndTriggeringPolicy>
-            <maxHistory>30</maxHistory>
-        </rollingPolicy>
-        <append>true</append>
-        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
-            <pattern>${LOG_PATTERN}</pattern>
-            <charset>utf-8</charset>
-        </encoder>
-        <filter class="ch.qos.logback.classic.filter.LevelFilter">
-            <level>error</level>
-            <onMatch>ACCEPT</onMatch>
-            <onMismatch>DENY</onMismatch>
-        </filter>
-    </appender>
+    <!-- 定义全局属性变量 -->
+    <property name="LOG_PATH" value="logs"/> <!-- 日志文件存储的根目录 -->
+    <property name="APPDIR" value="tckj"/>   <!-- 应用专属的子目录名 -->
 
-    <!-- info and debug file -->
-    <appender name="FILE_INFO" class="ch.qos.logback.core.rolling.RollingFileAppender">
-        <file>${LOG_PATH}/log-info.log</file>
-        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
-            <fileNamePattern>${LOG_PATH}/${APPDIR}/info/log-info-%d{yyyy-MM-dd}.%i.log</fileNamePattern>
-            <timeBasedFileNamingAndTriggeringPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP">
-                <maxFileSize>100MB</maxFileSize>
-            </timeBasedFileNamingAndTriggeringPolicy>
-            <maxHistory>30</maxHistory>
-        </rollingPolicy>
-        <append>true</append>
-        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
-            <pattern>${LOG_PATTERN}</pattern>
-            <charset>utf-8</charset>
-        </encoder>
-        <filter class="ch.qos.logback.classic.filter.LevelFilter">
-            <level>info</level>
-            <onMatch>ACCEPT</onMatch>
-            <onMismatch>DENY</onMismatch>
-        </filter>
-    </appender>
+    <!-- 定义日志模式 -->
+    <!-- 控制台输出模式：包含颜色、时间、级别、进程ID、线程、Logger名等信息 -->
+    <property name="CONSOLE_LOG_PATTERN" value="${CONSOLE_LOG_PATTERN:-%clr(%d{yyyy-MM-dd HH:mm:ss.SSS}){faint} %clr(${LOG_LEVEL_PATTERN:-%5p}) %clr(${PID:- }){magenta} %clr(---){faint} %clr([%15.15t]){faint} %clr(%-40.40logger{39}){cyan} %clr(:){faint} %m%n${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}}"/>
+    <!-- 文件输出模式：时间、线程、级别、Logger名、消息 -->
+    <property name="FILE_LOG_PATTERN" value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50} - %msg%n"/>
 
-    <appender name="FILE_DEBUG" class="ch.qos.logback.core.rolling.RollingFileAppender">
-        <file>${LOG_PATH}/log-debug.log</file>
-        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
-            <fileNamePattern>${LOG_PATH}/${APPDIR}/debug/log-debug-%d{yyyy-MM-dd}.%i.log</fileNamePattern>
-            <timeBasedFileNamingAndTriggeringPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP">
-                <maxFileSize>100MB</maxFileSize>
-            </timeBasedFileNamingAndTriggeringPolicy>
-            <maxHistory>30</maxHistory>
-        </rollingPolicy>
-        <append>true</append>
-        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
-            <pattern>${LOG_PATTERN}</pattern>
-            <charset>utf-8</charset>
-        </encoder>
-        <filter class="ch.qos.logback.classic.filter.LevelFilter">
-            <level>debug</level>
-            <onMatch>ACCEPT</onMatch>
-            <onMismatch>DENY</onMismatch>
-        </filter>
-    </appender>
 
-    <!-- console -->
+    <!-- 1. 控制台输出器 (Appender) -->
     <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
-<!--            <pattern>%d %level [%thread] %logger{10} [%file:%line] %msg%n</pattern>-->
-            <pattern>${LOG_PATTERN}</pattern>
+            <pattern>${CONSOLE_LOG_PATTERN}</pattern> <!-- 使用上面定义的彩色控制台模式 -->
             <charset>utf-8</charset>
         </encoder>
+        <!-- 过滤器：只输出DEBUG及以上级别的日志 -->
         <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
             <level>debug</level>
         </filter>
     </appender>
 
+    <!-- 2. 错误日志文件输出器 -->
+    <appender name="FILE_ERROR" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_PATH}/log-error.log</file> <!-- 当前活跃日志文件路径 -->
+        <!-- 滚动策略：基于文件大小和时间的混合策略 -->
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <!-- 滚动后的文件命名模式：按日期和索引编号 -->
+            <fileNamePattern>${LOG_PATH}/${APPDIR}/error/log-error-%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <maxFileSize>100MB</maxFileSize>    <!-- 单个文件最大大小，触发滚动 -->
+            <maxHistory>30</maxHistory>         <!-- 保留最近30天的历史文件 -->
+            <totalSizeCap>10GB</totalSizeCap>   <!-- 所有历史文件总大小上限 -->
+        </rollingPolicy>
+        <encoder>
+            <pattern>${FILE_LOG_PATTERN}</pattern> <!-- 使用文件输出模式 -->
+            <charset>utf-8</charset>
+        </encoder>
+        <!-- 级别过滤器：只记录ERROR级别的日志 -->
+        <filter class="ch.qos.logback.classic.filter.LevelFilter">
+            <level>ERROR</level>
+            <onMatch>ACCEPT</onMatch>  <!-- 匹配ERROR级别则接受 -->
+            <onMismatch>DENY</onMismatch> <!-- 不匹配则拒绝 -->
+        </filter>
+    </appender>
 
-    <logger name="org.springframework.transaction" level="debug" additivity="false">
-        <appender-ref ref="STDOUT"/>
-        <appender-ref ref="FILE_INFO"/>
+    <!-- 3. 信息日志文件输出器 (配置同错误日志，但级别为INFO) -->
+    <appender name="FILE_INFO" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_PATH}/log-info.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_PATH}/${APPDIR}/info/log-info-%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <maxFileSize>100MB</maxFileSize>
+            <maxHistory>30</maxHistory>
+            <totalSizeCap>10GB</totalSizeCap>
+        </rollingPolicy>
+        <encoder>
+            <pattern>${FILE_LOG_PATTERN}</pattern>
+            <charset>utf-8</charset>
+        </encoder>
+        <filter class="ch.qos.logback.classic.filter.LevelFilter">
+            <level>INFO</level> <!-- 只记录INFO级别 -->
+            <onMatch>ACCEPT</onMatch>
+            <onMismatch>DENY</onMismatch>
+        </filter>
+    </appender>
+
+    <!-- 4. 调试日志文件输出器 (配置同信息日志，但级别为DEBUG) -->
+    <appender name="FILE_DEBUG" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_PATH}/log-debug.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_PATH}/${APPDIR}/debug/log-debug-%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <maxFileSize>100MB</maxFileSize>
+            <maxHistory>30</maxHistory>
+            <totalSizeCap>10GB</totalSizeCap>
+        </rollingPolicy>
+        <encoder>
+            <pattern>${FILE_LOG_PATTERN}</pattern>
+            <charset>utf-8</charset>
+        </encoder>
+        <filter class="ch.qos.logback.classic.filter.LevelFilter">
+            <level>DEBUG</level> <!-- 只记录DEBUG级别 -->
+            <onMatch>ACCEPT</onMatch>
+            <onMismatch>DENY</onMismatch>
+        </filter>
+    </appender>
+
+
+    <!-- 异步输出器 (Async Appender)，提升性能，避免日志I/O阻塞主业务 -->
+    <!-- 异步INFO输出器 -->
+    <appender name="ASYNC_INFO" class="ch.qos.logback.classic.AsyncAppender">
+        <discardingThreshold>0</discardingThreshold> <!-- 队列剩余容量阈值，0意味着当日志事件级别低于INFO时，若队列满则丢弃。此处为0表示不丢弃 -->
+        <queueSize>512</queueSize> <!-- 阻塞队列的大小 -->
+        <neverBlock>true</neverBlock> <!-- 设为true，当队列满时，不阻塞调用线程，而是丢弃信息 -->
+        <appender-ref ref="FILE_INFO"/> <!-- 指定委托的底层输出器 -->
+    </appender>
+
+    <!-- 异步ERROR输出器 -->
+    <appender name="ASYNC_ERROR" class="ch.qos.logback.classic.AsyncAppender">
+        <discardingThreshold>0</discardingThreshold>
+        <queueSize>256</queueSize>
+        <neverBlock>true</neverBlock>
         <appender-ref ref="FILE_ERROR"/>
+    </appender>
+
+
+    <!-- 日志记录器 (Logger) 配置 -->
+    <!-- 为特定包或Logger设置独立的日志级别和输出目的地，additivity="false" 表示不继承根Logger的Appender -->
+
+    <!-- 设置Spring框架的日志级别为INFO，并指定其输出目的地 -->
+    <logger name="org.springframework" level="INFO" additivity="false">
+        <appender-ref ref="STDOUT"/>
+        <appender-ref ref="ASYNC_INFO"/>
+        <appender-ref ref="ASYNC_ERROR"/>
         <appender-ref ref="FILE_DEBUG"/>
     </logger>
-    <logger name="org.springframework.jdbc" level="debug" additivity="false">
-        <appender-ref ref="STDOUT"/>
-        <appender-ref ref="FILE_INFO"/>
-        <appender-ref ref="FILE_ERROR"/>
-        <appender-ref ref="FILE_DEBUG"/>
-    </logger>
-    <logger name="org.apache.ibatis.transaction" level="debug" additivity="false">
-        <appender-ref ref="STDOUT"/>
-        <appender-ref ref="FILE_INFO"/>
-        <appender-ref ref="FILE_ERROR"/>
-        <appender-ref ref="FILE_DEBUG"/>
-    </logger>
 
-    <Logger name="com.xm" level="debug" additivity="false">
-        <appender-ref ref="STDOUT"/>
-        <appender-ref ref="FILE_INFO"/>
-        <appender-ref ref="FILE_ERROR"/>
-        <appender-ref ref="FILE_DEBUG"/>
-    </Logger>
-    <Logger name="org.flowable" level="info" additivity="false">
-        <appender-ref ref="STDOUT"/>
-        <appender-ref ref="FILE_INFO"/>
-        <appender-ref ref="FILE_ERROR"/>
-        <appender-ref ref="FILE_DEBUG"/>
-    </Logger>
+    <!-- 设置自定义包`com.xm`的日志级别，SQL输出要DEBUG级别 -->
+    <!--    <logger name="com.xm" level="INFO" additivity="false">-->
+    <!--        <appender-ref ref="STDOUT"/>-->
+    <!--        <appender-ref ref="ASYNC_INFO"/>-->
+    <!--        <appender-ref ref="ASYNC_ERROR"/>-->
+    <!--        <appender-ref ref="FILE_DEBUG"/>-->
+    <!--    </logger>-->
 
-    <root level="info">
+    <!-- 根日志记录器 (Root Logger) 配置 -->
+    <!-- 所有未在上述Logger中明确配置的日志，都遵循此配置。级别为INFO -->
+    <root level="INFO">
+        <!-- 输出到控制台，以及INFO和ERROR的异步文件 -->
         <appender-ref ref="STDOUT"/>
-        <appender-ref ref="FILE_INFO"/>
-        <appender-ref ref="FILE_ERROR"/>
+        <appender-ref ref="ASYNC_INFO"/>
+        <appender-ref ref="ASYNC_ERROR"/>
         <appender-ref ref="FILE_DEBUG"/>
     </root>
+
+    <!-- 关闭钩子：确保JVM关闭时，日志组件能优雅停止，完成剩余日志的写入 -->
+    <shutdownHook class="ch.qos.logback.core.hook.DefaultShutdownHook"/>
 </configuration>

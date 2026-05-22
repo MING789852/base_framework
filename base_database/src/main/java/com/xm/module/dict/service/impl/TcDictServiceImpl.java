@@ -11,17 +11,17 @@ import com.xm.auth.domain.entity.TcDept;
 import com.xm.auth.domain.entity.TcUser;
 import com.xm.auth.domain.vo.TcDeptVo;
 import com.xm.auth.service.TcDeptService;
-import com.xm.auth.service.TcUserService;
 import com.xm.core.cache.config.CustomCacheConfig;
 import com.xm.module.core.params.QueryData;
 import com.xm.module.dict.domain.dto.SaveOrUpdateDictDto;
 import com.xm.module.dict.domain.entity.TcDict;
 import com.xm.module.dict.domain.entity.TcDictGroup;
 import com.xm.module.dict.domain.query.DictQuery;
-import com.xm.module.dict.domain.vo.DictTree;
+import com.xm.core.params.dictTree.DictTree;
 import com.xm.module.dict.enums.DictQueryTypeEnum;
 import com.xm.module.dict.mapper.TcDictMapper;
 import com.xm.module.dict.service.TcDictService;
+import com.xm.util.auth.UserInfoUtil;
 import com.xm.util.bean.SpringBeanUtil;
 import com.xm.util.id.SnowIdUtil;
 import com.xm.util.valid.ValidationUtils;
@@ -75,9 +75,7 @@ public class TcDictServiceImpl implements TcDictService {
         List<TcDict> dictList=beanByClass.getDictListByGroupKey(groupKey);
         Map<String, String> map=new HashMap<>();
         if (CollectionUtil.isNotEmpty(dictList)){
-            dictList.forEach(tcDict -> {
-                map.put(tcDict.getDictCode(),tcDict.getDictLabel());
-            });
+            dictList.forEach(tcDict -> map.put(tcDict.getDictCode(),tcDict.getDictLabel()));
         }
         return map;
     }
@@ -89,9 +87,7 @@ public class TcDictServiceImpl implements TcDictService {
         List<TcDict> dictList=beanByClass.getDictListByGroupKey(groupKey);
         Map<String, String> map=new HashMap<>();
         if (CollectionUtil.isNotEmpty(dictList)){
-            dictList.forEach(tcDict -> {
-                map.put(tcDict.getDictLabel(),tcDict.getDictCode());
-            });
+            dictList.forEach(tcDict -> map.put(tcDict.getDictLabel(),tcDict.getDictCode()));
         }
         return map;
     }
@@ -106,11 +102,7 @@ public class TcDictServiceImpl implements TcDictService {
         lambdaQueryWrapper.eq(TcDict::getGroupKey,groupKey).eq(TcDict::getJudgeEnable,1);
 
         List<TcDict> dictList=dictMapper.selectList(lambdaQueryWrapper);
-        if (dictList==null){
-            return new ArrayList<>();
-        }else {
-            return dictList;
-        }
+        return Objects.requireNonNullElseGet(dictList, ArrayList::new);
     }
 
 
@@ -148,38 +140,6 @@ public class TcDictServiceImpl implements TcDictService {
     }
 
 
-    private List<DictTree> convertDeptToDictTreeByLevel(List<TcDeptVo> deptVoList,int level){
-        List<TcDeptVo> topDeptVoList = deptVoList.stream().filter(item -> level == item.getLevel()).collect(Collectors.toList());
-        Map<String, List<TcDeptVo>> parentIdMapping = deptVoList.stream().collect(Collectors.groupingBy(TcDeptVo::getParentId));
-        return convertDeptToDictTreeRecursion(topDeptVoList,parentIdMapping);
-    }
-
-    private List<DictTree> convertDeptToDictTreeRecursion(List<TcDeptVo> deptVoList,Map<String, List<TcDeptVo>> parentIdMapping){
-        if (CollectionUtil.isEmpty(parentIdMapping)){
-            return null;
-        }
-        if (CollectionUtil.isEmpty(deptVoList)){
-            return null;
-        }
-        List<DictTree> dictTreeList=new ArrayList<>();
-        for (TcDeptVo tcDeptVo:deptVoList){
-            DictTree tree=new DictTree();
-            tree.setLabel(tcDeptVo.getName());
-            tree.setValue(tcDeptVo.getId());
-
-            List<TcDeptVo> childrenDeptVoList=parentIdMapping.get(tcDeptVo.getId());
-            if (CollectionUtil.isEmpty(childrenDeptVoList)){
-                tree.setChildren(null);
-                tree.setIsLeaf(true);
-            }else {
-                tree.setChildren(convertDeptToDictTreeRecursion(childrenDeptVoList,parentIdMapping));
-                tree.setIsLeaf(false);
-            }
-            dictTreeList.add(tree);
-        }
-        return dictTreeList;
-    }
-
     @Override
     @Cacheable(value = getDictMappingByQuery,keyGenerator = CustomCacheConfig.keyGeneratorName)
     public Map<String, Object> getDictMappingByQuery(List<DictQuery> dictQueryList) {
@@ -188,16 +148,8 @@ public class TcDictServiceImpl implements TcDictService {
             return  result;
         }
         TcDictService dictService = SpringBeanUtil.getBeanByClass(TcDictService.class);
-        //获取部门人员
-        List<TcDeptVo> tcDeptVos = deptService.selectAllByList(new QueryData<>());
-        List<DictTree> deptDictTreeList = convertDeptToDictTreeByLevel(tcDeptVos, 1);
-        if (CollectionUtil.isEmpty(deptDictTreeList)){
-            deptDictTreeList=new ArrayList<>();
-        }
-        Map<String, String> deptDicMapping = tcDeptVos.stream().collect(Collectors.toMap(TcDept::getId, TcDept::getName));
         //获取用户
-        TcUserService userService = SpringBeanUtil.getBeanByClass(TcUserService.class);
-        List<TcUser> tcUsers = userService.selectByList(new QueryData<>());
+        List<TcUser> tcUsers = UserInfoUtil.getUserList();
         Map<String, String> userDicMapping = tcUsers.stream().collect(Collectors.toMap(TcUser::getId, TcUser::getNickName));
 
         for (DictQuery query:dictQueryList){
@@ -229,10 +181,13 @@ public class TcDictServiceImpl implements TcDictService {
             }
 
             if (DictQueryTypeEnum.DEPARTMENT_COMMON.name().equals(dictQueryType)){
+                List<TcDeptVo> tcDeptVos = deptService.selectAllByList(new QueryData<>());
+                Map<String, String> deptDicMapping = tcDeptVos.stream().collect(Collectors.toMap(TcDept::getId, TcDept::getName));
                 result.put(dictMappingKey,deptDicMapping);
             }
 
             if (DictQueryTypeEnum.DEPARTMENT_TREE.name().equals(dictQueryType)){
+                List<DictTree> deptDictTreeList = deptService.getDeptTree();
                 result.put(dictMappingKey,deptDictTreeList);
             }
 
@@ -310,8 +265,7 @@ public class TcDictServiceImpl implements TcDictService {
         List<TcDeptVo> tcDeptVos = deptService.selectAllByList(new QueryData<>());
         Map<String, String> deptDicMapping = tcDeptVos.stream().collect(Collectors.toMap(TcDept::getId, TcDept::getName));
         //获取用户
-        TcUserService userService = SpringBeanUtil.getBeanByClass(TcUserService.class);
-        List<TcUser> tcUsers = userService.selectByList(new QueryData<>());
+        List<TcUser> tcUsers = UserInfoUtil.getUserList();
         Map<String, String> userDicMapping = tcUsers.stream().collect(Collectors.toMap(TcUser::getId, TcUser::getNickName));
 
         for (DictQuery query:dictQueryList){
@@ -419,28 +373,27 @@ public class TcDictServiceImpl implements TcDictService {
                 item.setLevel(0);
                 item.setParentId("0");
             }
-
-            //判断是否存在
-            lambdaQueryWrapper.clear();
-            lambdaQueryWrapper
-                    .eq(TcDict::getGroupKey,item.getGroupKey())
-                    .eq(TcDict::getDictCode,item.getDictCode())
-                    .eq(TcDict::getParentId,item.getParentId())
-                    .eq(TcDict::getJudgeEnable,1);
-            List<TcDict> dictList=dictMapper.selectList(lambdaQueryWrapper);
-
-
-            if (CollectionUtil.isEmpty(dictList)){
-                //插入
-                item.setId(SnowIdUtil.getSnowId());
-                item.setCreateDate(now);
-                dictMapper.insert(item);
-            }else {
-                if (dictList.size()!=1){
-                    throw new CommonException(StrUtil.format("parentId->{},字典组->{},字典编码->{}存在多个"
+            String id = item.getId();
+            if (StrUtil.isBlank(id)){
+                //判断是否存在
+                lambdaQueryWrapper.clear();
+                lambdaQueryWrapper
+                        .eq(TcDict::getGroupKey,item.getGroupKey())
+                        .eq(TcDict::getDictCode,item.getDictCode())
+                        .eq(TcDict::getParentId,item.getParentId())
+                        .eq(TcDict::getJudgeEnable,1);
+                Long count=dictMapper.selectCount(lambdaQueryWrapper);
+                if (count.intValue()==0){
+                    //插入
+                    item.setId(SnowIdUtil.getSnowId());
+                    item.setCreateDate(now);
+                    dictMapper.insert(item);
+                }else {
+                    throw new CommonException(StrUtil.format("parentId->{},字典组->{},字典编码->{}已存在，无法新增"
                             ,item.getParentId(),item.getGroupKey(),item.getDictCode()));
                 }
-                item.setId(dictList.get(0).getId());
+            }else {
+                item.setId(id);
                 item.setUpdateDate(now);
                 item.setJudgeEnable(1);
                 dictMapper.updateById(item);

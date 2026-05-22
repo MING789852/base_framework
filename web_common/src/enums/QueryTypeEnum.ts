@@ -7,6 +7,8 @@ enum QueryTypeEnum  {
   INPUT = "Input",
   //月份精确查询
   MONTH = "Month",
+  //周精确查询
+  WEEK = "WEEK",
   //日期精确查询
   DATE = "Date",
   //日期时间
@@ -14,6 +16,7 @@ enum QueryTypeEnum  {
   //输入范围
   INPUT_RANGE = "INPUT_RANGE",
   //日期范围输入
+  DATE_TIME_RANGE = "DATE_TIME_RANGE",
   DATE_RANGE = "DATE_RANGE",
   MONTH_RANGE = "MONTH_RANGE",
   //年份选择
@@ -34,6 +37,10 @@ enum QueryTypeEnum  {
   //多选
   BUTTON_MULTI_SELECT = "button_multi_select",
   //展示图片列表
-  IMG_LIST='img_list'
+  IMG_LIST='img_list',
+  //文件上传
+  FILE = "file",
+  //树型选择
+  TREE_SELECT='TREE_SELECT',
 }
 export default QueryTypeEnum

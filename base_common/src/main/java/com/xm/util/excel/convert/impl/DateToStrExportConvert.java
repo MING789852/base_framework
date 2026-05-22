@@ -8,7 +8,7 @@ import java.util.Date;
 
 public class DateToStrExportConvert implements ExportConvert<String,Date> {
 
-    private String format;
+    private final String format;
 
     public static final String DATE_FORMAT="yyyy-MM-dd";
 

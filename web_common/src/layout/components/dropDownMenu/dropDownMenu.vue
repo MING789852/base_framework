@@ -62,21 +62,21 @@ const updateUserInfo = () => {
           :icon="UserSettingsFill"
           style="margin: 5px"
       />
-      {{ t("buttons.hsUpdateUserInfo") }}
+      {{ t("buttons.pureAccountSettings") }}
     </el-dropdown-item>
     <el-dropdown-item @click="updatePassword">
       <IconifyIconOffline
           :icon="PencilFill"
           style="margin: 5px"
       />
-      {{ t("buttons.hsUpdatePassword") }}
+      {{ t("buttons.pureUpdatePassword") }}
     </el-dropdown-item>
     <el-dropdown-item @click="logout">
       <IconifyIconOffline
           :icon="LogoutCircleRLine"
           style="margin: 5px"
       />
-      {{ t("buttons.hsLoginOut") }}
+      {{ t("buttons.pureLoginOut") }}
     </el-dropdown-item>
   </el-dropdown-menu>
 </template>
@@ -84,7 +84,6 @@ const updateUserInfo = () => {
 <style scoped lang="scss">
 .nav-dropdown-menu {
   max-width: 120px;
-
   ::v-deep(.el-dropdown-menu__item) {
     display: inline-flex;
     flex-wrap: wrap;

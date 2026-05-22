@@ -45,7 +45,9 @@ const queryColumns = ref<Array<ColumnDefine>>([
   {label: "业务编码", prop: "businessKey", query: true, queryType:QueryTypeEnum.INPUT,queryCondition: QueryConditionEnum.LIKE},
   {label: "消息类型", prop: "type", query: true, queryType:QueryTypeEnum.OPTION,queryCondition: QueryConditionEnum.IN},
   {label: "额外信息", prop: "info", query: true, queryType:QueryTypeEnum.INPUT,queryCondition: QueryConditionEnum.LIKE},
+  {label: "接收人", prop: "nickName", query: true, queryType:QueryTypeEnum.INPUT,queryCondition: QueryConditionEnum.LIKE},
   {label: "接收群组", prop: "groupId", query: true, queryType:QueryTypeEnum.INPUT,queryCondition: QueryConditionEnum.LIKE},
+  {label: "是否完结", prop: "judgeFinish", query: true, queryType:QueryTypeEnum.OPTION,queryCondition: QueryConditionEnum.IN},
   {label: "群组@所有人", prop: "groupAtAll", query: true, queryType:QueryTypeEnum.OPTION,queryCondition: QueryConditionEnum.IN},
   // {label: "接收人", prop: "userId", query: true, queryType:QueryTypeEnum.INPUT,queryCondition: QueryConditionEnum.LIKE},
   {label: "创建时间", prop: "createDate", query: true, queryType:QueryTypeEnum.DATE_RANGE,queryCondition: QueryConditionEnum.BETWEEN_DATE},
@@ -119,6 +121,31 @@ const saveOrUpdate = (data:any,type:number) => {
     columns:columns,
     dictMapping:dictMapping,
     defaultValue:defaultData,
+    footerButtons: [
+      {
+        label: "插入图片",
+        type: "danger",
+        text: true,
+        bg: true,
+        btnClick: ({ dialog: { options, index } }) => {
+          common.openImgUploadDialog({
+            callBack: (imgResult) => {
+              const uploadMap = imgResult.uploadMap
+              //上传图片
+              common.uploadFileMap(uploadMap,'public').then((tempIdAndFileIdMap)=>{
+                let resultText = '\n'
+                uploadMap.entries().forEach(([tempId,file])=>{
+                  let fileId = tempIdAndFileIdMap.get(tempId)
+                  resultText = resultText+`![](${common.getViewPublicUrlByFileId(fileId)})\n`
+                })
+                defaultData.value['content'] = defaultData.value['content'] + resultText
+                imgResult.done()
+              })
+            },
+          })
+        }
+      }
+    ],
     callBack:callBack
   }
   common.openInputDialog(params)

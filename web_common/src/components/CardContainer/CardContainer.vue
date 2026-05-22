@@ -1,11 +1,12 @@
 <script setup lang="ts">
+
 interface CardContainerProps {
   showHeader?: boolean;
   showFooter?: boolean;
 }
 const props = withDefaults(defineProps<CardContainerProps>(),{
   showHeader: true,
-  showFooter: true
+  showFooter: true,
 })
 </script>
 
@@ -49,6 +50,10 @@ const props = withDefaults(defineProps<CardContainerProps>(),{
     padding: 2px 2px;
     flex: 1;
     //flex-grow: 1;
+  }
+
+  .headerCollapse{
+    --el-collapse-header-height:20px
   }
 }
 </style>

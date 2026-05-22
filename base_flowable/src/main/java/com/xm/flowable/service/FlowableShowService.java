@@ -12,4 +12,5 @@ public interface FlowableShowService {
     Page<FlowableShowDataVo> getData(FlowableShowDataQuery query);
     Map<String,Object> getDictMapping();
     List<TodoItemVo> getTodoList();
+    void reNew(List<FlowableShowDataVo> list);
 }

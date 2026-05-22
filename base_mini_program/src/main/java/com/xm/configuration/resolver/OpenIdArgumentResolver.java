@@ -18,7 +18,7 @@ public class OpenIdArgumentResolver implements HandlerMethodArgumentResolver {
     }
 
     @Override
-    public Object resolveArgument(MethodParameter parameter, ModelAndViewContainer mavContainer, NativeWebRequest webRequest, WebDataBinderFactory binderFactory) throws Exception {
+    public Object resolveArgument(MethodParameter parameter, ModelAndViewContainer mavContainer, NativeWebRequest webRequest, WebDataBinderFactory binderFactory) {
         log.info("执行openId参数解析器,参数名称->{}",parameter.getParameterName());
         Object openId=webRequest.getAttribute(MiniprogramConfig.getOpenIdKey(),RequestAttributes.SCOPE_REQUEST);
         return openId==null?"":openId.toString();

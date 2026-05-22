@@ -12,7 +12,7 @@ import { useUserStoreHook } from "@/store/modules/user";
 import { initRouter, getTopMenu } from "@/router/utils";
 import { bg, illustration } from "./utils/static";
 import { useRenderIcon } from "@/components/ReIcon/src/hooks";
-import { ref, reactive, toRaw, onMounted, onBeforeUnmount } from "vue";
+import {ref, reactive, toRaw, onMounted, onBeforeUnmount, computed, watch} from "vue";
 import { useTranslationLang } from "@/layout/hooks/useTranslationLang";
 import { useDataThemeChange } from "@/layout/hooks/useDataThemeChange";
 import {createCaptcha} from "@/api/user";
@@ -23,7 +23,14 @@ import globalization from "@/assets/svg/globalization.svg?component";
 import Lock from "@iconify-icons/ri/lock-fill";
 import Check from "@iconify-icons/ep/check";
 import User from "@iconify-icons/ri/user-3-fill";
+import Info from "@iconify-icons/ri/information-line";
 import LoginLogo from '@root/views/logo/LoginLogo.vue'
+import LoginPhone from "@/views/login/components/LoginPhone.vue";
+import LoginRegist from "@/views/login/components/LoginRegist.vue";
+import LoginUpdate from "@/views/login/components/LoginUpdate.vue";
+import LoginDingDingScan from "@/views/login/components/LoginDingDingScan.vue";
+import {thirdParty,loginWithUserNameAndPassword} from '@/utils/moduleConfig'
+
 
 defineOptions({
   name: "Login"
@@ -48,6 +55,14 @@ const ruleForm = reactive({
   password: "",
   captchaCode: ""
 });
+const computedTitle = computed(() => {
+  let i18nTitle = t('login.title')
+  if (i18nTitle){
+    return i18nTitle
+  }else {
+    return title
+  }
+});
 
 const onLogin = async (formEl: FormInstance | undefined) => {
   loading.value = true;
@@ -61,7 +76,7 @@ const onLogin = async (formEl: FormInstance | undefined) => {
             // 获取后端路由
             initRouter().then(() => {
               router.push(getTopMenu(true).path);
-              message("登录成功", { type: "success" });
+              message(t('login.pureLoginSuccess'), { type: "success" });
             });
           }
         }).catch(res => {
@@ -97,6 +112,32 @@ onMounted( () => {
 
 onBeforeUnmount(() => {
   window.document.removeEventListener("keypress", onkeypress);
+});
+
+const currentPage = computed(() => {
+  return useUserStoreHook().currentPage;
+});
+
+const operates = [
+  {
+    title: $t("login.purePhoneLogin")
+  },
+  {
+    title: $t("login.pureQRCodeLogin")
+  },
+  {
+    title: $t("login.pureRegister")
+  }
+];
+const thirdPartyLogin= (title:string)=>{
+  if (title===$t("login.dingTalkLogin")){
+    useUserStoreHook().SET_CURRENTPAGE('LoginDingDingScan')
+  }
+}
+const loginDay = ref(7);
+const checked = ref(false);
+watch(checked, bool => {
+  useUserStoreHook().SET_ISREMEMBERED(bool);
 });
 </script>
 
@@ -155,10 +196,11 @@ onBeforeUnmount(() => {
 <!--          <img  :src="getLogo()" alt="logo"/>-->
           <LoginLogo/>
           <Motion>
-            <h2 class="outline-none">{{ title }}</h2>
+            <h2 class="outline-none">{{ computedTitle }}</h2>
           </Motion>
 
           <el-form
+              v-if="currentPage === 'LoginWithUserNameAndPassword'&&loginWithUserNameAndPassword"
             ref="ruleFormRef"
             :model="ruleForm"
             :rules="loginRules"
@@ -169,7 +211,7 @@ onBeforeUnmount(() => {
                 :rules="[
                   {
                     required: true,
-                    message: transformI18n($t('login.usernameReg')),
+                    message: transformI18n($t('login.pureUsernameReg')),
                     trigger: 'blur'
                   }
                 ]"
@@ -178,7 +220,7 @@ onBeforeUnmount(() => {
                 <el-input
                   v-model="ruleForm.username"
                   clearable
-                  :placeholder="t('login.username')"
+                  :placeholder="t('login.pureUsername')"
                   :prefix-icon="useRenderIcon(User)"
                 />
               </el-form-item>
@@ -190,7 +232,7 @@ onBeforeUnmount(() => {
                   v-model="ruleForm.password"
                   clearable
                   show-password
-                  :placeholder="t('login.password')"
+                  :placeholder="t('login.purePassword')"
                   :prefix-icon="useRenderIcon(Lock)"
                 />
               </el-form-item>
@@ -201,7 +243,7 @@ onBeforeUnmount(() => {
                 <el-input
                     v-model="ruleForm.captchaCode"
                     clearable
-                    :placeholder="t('login.verifyCode')"
+                    :placeholder="t('login.pureVerifyCode')"
                     :prefix-icon="useRenderIcon('ri:shield-keyhole-line')"
                 >
                   <template v-slot:append>
@@ -215,17 +257,105 @@ onBeforeUnmount(() => {
             </Motion>
 
             <Motion :delay="250">
-              <el-button
-                class="w-full mt-4"
-                size="default"
-                type="primary"
-                :loading="loading"
-                @click="onLogin(ruleFormRef)"
-              >
-                {{ t("login.login") }}
-              </el-button>
+              <el-form-item>
+                <!--免登录、忘记密码-->
+<!--                <div class="w-full h-5 flex-bc">-->
+<!--                  <el-checkbox v-model="checked">-->
+<!--                    <span class="flex">-->
+<!--                      <select-->
+<!--                          v-model="loginDay"-->
+<!--                          :style="{-->
+<!--                          width: loginDay < 10 ? '10px' : '16px',-->
+<!--                          outline: 'none',-->
+<!--                          background: 'none',-->
+<!--                          appearance: 'none',-->
+<!--                          border: 'none'-->
+<!--                        }"-->
+<!--                      >-->
+<!--                        <option value="1">1</option>-->
+<!--                        <option value="7">7</option>-->
+<!--                        <option value="30">30</option>-->
+<!--                      </select>-->
+<!--                      {{ t("login.pureRemember") }}-->
+<!--                      <IconifyIconOffline-->
+<!--                          v-tippy="{-->
+<!--                          content: t('login.pureRememberInfo'),-->
+<!--                          placement: 'top'-->
+<!--                        }"-->
+<!--                          :icon="Info"-->
+<!--                          class="ml-1"-->
+<!--                      />-->
+<!--                    </span>-->
+<!--                  </el-checkbox>-->
+<!--                  <el-button-->
+<!--                      link-->
+<!--                      type="primary"-->
+<!--                      @click="useUserStoreHook().SET_CURRENTPAGE(4)"-->
+<!--                  >-->
+<!--                    {{ t("login.pureForget") }}-->
+<!--                  </el-button>-->
+<!--                </div>-->
+                <!--登录按钮-->
+                <el-button
+                  class="w-full mt-4"
+                  size="default"
+                  type="primary"
+                  :loading="loading"
+                  @click="onLogin(ruleFormRef)"
+                >
+                  {{ t("login.pureLogin") }}
+                </el-button>
+              </el-form-item>
             </Motion>
+            <!--手机登录、二维码登录、注册-->
+<!--            <Motion :delay="300">-->
+<!--              <el-form-item>-->
+<!--                <div class="w-full h-5 flex-bc">-->
+<!--                  <el-button-->
+<!--                      v-for="(item, index) in operates"-->
+<!--                      :key="index"-->
+<!--                      class="w-full mt-4!"-->
+<!--                      size="default"-->
+<!--                      @click="useUserStoreHook().SET_CURRENTPAGE(index + 1)"-->
+<!--                  >-->
+<!--                    {{ t(item.title) }}-->
+<!--                  </el-button>-->
+<!--                </div>-->
+<!--              </el-form-item>-->
+<!--            </Motion>-->
           </el-form>
+          <!--第三方登录-->
+          <Motion v-if="thirdParty.length>0" :delay="350">
+            <el-form-item>
+              <el-divider>
+                <p class="text-gray-500 text-xs">
+                  {{ t("login.pureThirdLogin") }}
+                </p>
+              </el-divider>
+              <div class="w-full flex justify-evenly">
+                <span
+                    v-for="(item, index) in thirdParty"
+                    :key="index"
+                    :title="t(item.title)"
+                    @click="thirdPartyLogin(item.title)"
+                >
+                  <IconifyIconOnline
+                      :icon="`${item.icon}`"
+                      width="30"
+                      class="cursor-pointer text-gray-500 hover:text-blue-400"
+                  />
+                </span>
+              </div>
+            </el-form-item>
+          </Motion>
+<!--          &lt;!&ndash; 手机号登录 &ndash;&gt;-->
+<!--          <LoginPhone v-if="currentPage === 'LoginPhone'" />-->
+<!--          &lt;!&ndash; 注册 &ndash;&gt;-->
+<!--          <LoginRegist v-if="currentPage === 'LoginRegister'" />-->
+<!--          &lt;!&ndash; 忘记密码 &ndash;&gt;-->
+<!--          <LoginUpdate v-if="currentPage === 'LoginUpdate'" />-->
+
+          <LoginDingDingScan v-if="currentPage === 'LoginDingDingScan'"/>
         </div>
       </div>
     </div>

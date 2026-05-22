@@ -1,13 +1,18 @@
 package com.xm.flowable.domain.entity;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Date;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.Size;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.Data;
+import lombok.ToString;
 
 /**
  * 流程模型
  */
+@Data
+@ToString
 public class TcFlowableModel implements Serializable {
     /**
     * 流程定义key
@@ -34,51 +39,6 @@ public class TcFlowableModel implements Serializable {
     */
     private Date createDate;
 
+    @Serial
     private static final long serialVersionUID = 1L;
-
-    public String getProcessDefinitionKey() {
-        return processDefinitionKey;
-    }
-
-    public void setProcessDefinitionKey(String processDefinitionKey) {
-        this.processDefinitionKey = processDefinitionKey == null ? null : processDefinitionKey.trim();
-    }
-
-    public String getProcessDefinitionName() {
-        return processDefinitionName;
-    }
-
-    public void setProcessDefinitionName(String processDefinitionName) {
-        this.processDefinitionName = processDefinitionName == null ? null : processDefinitionName.trim();
-    }
-
-    public String getCreateUser() {
-        return createUser;
-    }
-
-    public void setCreateUser(String createUser) {
-        this.createUser = createUser == null ? null : createUser.trim();
-    }
-
-    public Date getCreateDate() {
-        return createDate;
-    }
-
-    public void setCreateDate(Date createDate) {
-        this.createDate = createDate;
-    }
-
-    @Override
-    public String toString() {
-        StringBuilder sb = new StringBuilder();
-        sb.append(getClass().getSimpleName());
-        sb.append(" [");
-        sb.append("Hash = ").append(hashCode());
-        sb.append(", processDefinitionKey=").append(processDefinitionKey);
-        sb.append(", processDefinitionName=").append(processDefinitionName);
-        sb.append(", createUser=").append(createUser);
-        sb.append(", createDate=").append(createDate);
-        sb.append("]");
-        return sb.toString();
-    }
 }

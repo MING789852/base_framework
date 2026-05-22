@@ -40,6 +40,11 @@ declare global {
         [key:string]:any
     }
 
+    interface InputDialogResult {
+        data: any,
+        done: Function
+    }
+
     interface SaveParams {
         closeDialogCallBack: ()=>void;
         dialogResult:InputDialogResult
@@ -53,9 +58,19 @@ declare global {
         uploadMap?: Ref<Map<String,File>>|Map<String,File>,
         callBack?: (result: InputDialogResult) => void,
         openDialogCallBack?: ()=>void,
+        closeDialogCallBack?: ()=>void,
         width?:string,
         footerButtons?: Array<ButtonProps>
         formFn?: FormFnClass
+    }
+
+    interface ImgUploadDialogResult {
+        uploadMap: Map<string,File>,
+        done: Function
+    }
+
+    interface OpenImgUploadDialogDefine{
+        callBack?: (result: ImgUploadDialogResult) => void
     }
 
     interface ButtonSelect {
@@ -80,5 +95,11 @@ declare global {
     interface EditAction {
         canEditFn?: (row:any,rowIndex:number,prop:string,other?:any)=>boolean
         textAreaSize?: (row:any,rowIndex:number,prop:string,other?:any)=>{ minRows?: number, maxRows?: number }
+    }
+
+    interface OptionAction{
+        judgeRemoteFn?:(row:any,propName:string)=>boolean,
+        remoteFn?:(row:any,propName:string,query: string,loading:Ref<boolean>)=>void,
+        optionChangeFn?:(row:any,propName:string,value:any)=>void
     }
 }

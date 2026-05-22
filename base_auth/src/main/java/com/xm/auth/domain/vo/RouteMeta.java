@@ -1,5 +1,6 @@
 package com.xm.auth.domain.vo;
 
+import com.xm.core.params.I18nLocale;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -19,4 +20,6 @@ public class RouteMeta implements Serializable {
     private boolean hiddenTag;
 
     private Integer rank;
+
+    private I18nLocale i18nLocale;
 }

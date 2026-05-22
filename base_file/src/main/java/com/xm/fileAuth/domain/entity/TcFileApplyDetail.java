@@ -1,8 +1,9 @@
 package com.xm.fileAuth.domain.entity;
 
+import java.io.Serial;
 import java.io.Serializable;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.Size;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 @Data
@@ -34,5 +35,6 @@ public class TcFileApplyDetail implements Serializable {
     @NotBlank(message = "文件名称不能为空")
     private String fileName;
 
+    @Serial
     private static final long serialVersionUID = 1L;
 }

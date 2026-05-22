@@ -10,11 +10,12 @@ import com.xm.file.domain.dto.TcFileWithInputStream;
 import com.xm.file.domain.dto.UploadFileWithStream;
 import com.xm.file.domain.entity.TcFile;
 import com.xm.file.domain.params.*;
+import com.xm.file.enums.FilePermissionEnum;
 import com.xm.file.service.FileOption;
 import com.xm.util.bean.SpringBeanUtil;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashMap;
@@ -35,14 +36,6 @@ public class FileOptionUtil {
         fileOption = SpringBeanUtil.getBeanByName(fileProperty.getType() + "-file-option", FileOption.class);
     }
 
-    public static TcFile uploadByMultipartFile(MultipartFile file) {
-        if (file == null) {
-            return null;
-        }
-        UploadFileWithStream uploadFileWithStream = convertUploadFileWithStreamByMultipartFile(file);
-
-        return fileOption.uploadByUploadFileWithStream(uploadFileWithStream);
-    }
 
     public static UploadFileWithStream convertUploadFileWithStreamByMultipartFile(MultipartFile multipartFile) {
         try {
@@ -71,24 +64,46 @@ public class FileOptionUtil {
         return fileOption.uploadByUploadFileWithStream(uploadFileWithStream);
     }
 
-    public static List<TcFile> uploadBatchByUploadFileWithStream(List<UploadFileWithStream> fileWithStreamList) {
-        return fileOption.uploadBatchByUploadFileWithStream(fileWithStreamList);
+    public static TcFile uploadByMultipartFile(MultipartFile file) {
+        if (file == null) {
+            return null;
+        }
+        UploadFileWithStream uploadFileWithStream = convertUploadFileWithStreamByMultipartFile(file);
+        return fileOption.uploadByUploadFileWithStream(uploadFileWithStream);
     }
 
     public static TcFileWithByteArray readFileByteArrayById(String id) {
         return fileOption.readFileByteArrayById(id);
     }
 
+    public static TcFileWithInputStream readFileInputStreamById(String id) {
+        return fileOption.readFileInputStreamById(id);
+    }
+
     public static List<TcFileWithInputStream> readFileInputStreamByIdList(List<String> idList) {
         return fileOption.readFileInputStreamByIdList(idList);
     }
 
+    public static List<TcFileWithByteArray> readFileByteArrayByIdList(List<String> idList) {
+        return fileOption.readFileByteArrayByIdList(idList);
+    }
+
+
+
     public static void viewFile(String id, HttpServletResponse response) {
-        try {
-            fileOption.viewFile(id, response);
-        } catch (Exception e) {
-            throw new CommonException(e.getMessage());
-        }
+        fileOption.viewFile(id, response);
+    }
+
+    public static void downloadFile(String id, HttpServletResponse response) {
+        fileOption.downloadFile(id, response);
+    }
+
+    public static void viewPublicFile(String id, HttpServletResponse response) {
+        fileOption.viewPermissionFile(id, FilePermissionEnum.public_permission, response);
+    }
+
+    public static void downloadPublicFile(String id, HttpServletResponse response) {
+        fileOption.downloadPermissionFile(id,FilePermissionEnum.public_permission, response);
     }
 
     public static void viewFileWithCacheControl(String id, HttpServletResponse response) {
@@ -97,10 +112,6 @@ public class FileOptionUtil {
         } catch (Exception e) {
             throw new CommonException(e.getMessage());
         }
-    }
-
-    public static void downloadFile(String id, HttpServletResponse response) {
-        fileOption.downloadFile(id, response);
     }
 
     public static Map<String, TcFile> getIdAndFileMapping(List<String> idList) {

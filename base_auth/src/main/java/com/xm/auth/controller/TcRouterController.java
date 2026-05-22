@@ -1,6 +1,5 @@
 package com.xm.auth.controller;
 
-import cn.hutool.json.JSONObject;
 import com.xm.annotation.IgnoreAuth;
 import com.xm.auth.domain.entity.TcRole;
 import com.xm.auth.domain.entity.TcRouter;
@@ -9,6 +8,7 @@ import com.xm.auth.domain.vo.RouterWithActionTreeNodeVo;
 import com.xm.auth.domain.vo.TcRouterVo;
 import com.xm.auth.service.TcRouterService;
 import com.xm.core.params.Result;
+import com.xm.util.auth.params.RouterQuery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -23,10 +23,9 @@ public class TcRouterController {
 
     @GetMapping("getCurrentRouter")
     @IgnoreAuth
-    public Result<JSONObject> getCurrentRouter(){
+    public Result<RouterQuery> getCurrentRouter(){
         return Result.successForData(tcRouterService.getCurrentRouter());
     }
-
 
     @GetMapping("getRouterList")
     public Result<List<TcRouterVo>> getRouterList(){
@@ -43,12 +42,10 @@ public class TcRouterController {
         return Result.successForData(tcRouterService.addRouter(addRouterVo));
     }
 
-
     @PostMapping("updateRouter")
     public Result<String> updateRouter(@RequestBody TcRouter router){
         return Result.successForData(tcRouterService.updateRouter(router));
     }
-
 
     @PostMapping("deleteRouter")
     public Result<String> deleteRouter(@RequestBody List<TcRouter> tcRouterList){

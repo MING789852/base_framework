@@ -31,8 +31,14 @@ public class FlowableShowController {
         return Result.successForData(flowableShowService.getDictMapping());
     }
 
-     @PostMapping("getTodoList")
-     public Result<List<TodoItemVo>> getTodoList() {
+    @PostMapping("getTodoList")
+    public Result<List<TodoItemVo>> getTodoList() {
         return Result.successForData(flowableShowService.getTodoList());
+    }
+
+    @PostMapping("reNew")
+    public Result<String> reNew(@RequestBody List<FlowableShowDataVo> list) {
+        flowableShowService.reNew(list);
+        return Result.successForData("操作成功");
     }
 }

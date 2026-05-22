@@ -1,7 +1,5 @@
 package com.xm.advice.aes.annotation;
 
-import org.springframework.web.bind.annotation.RequestBody;
-
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;

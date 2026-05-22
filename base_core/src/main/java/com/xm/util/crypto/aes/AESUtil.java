@@ -10,7 +10,6 @@ import com.xm.advice.exception.exception.CommonException;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.InputStream;
-import java.net.URISyntaxException;
 
 @Slf4j
 public class AESUtil {
@@ -36,7 +35,7 @@ public class AESUtil {
     }
 
 
-    public static void main(String[] args) throws URISyntaxException {
+    public static void main(String[] args){
         String encryptHex=AESUtil.decrypt("4bbf0bc941779ad15add745d72b21e7f2d9706c986009e278b7efaea912b7ac8");
         System.out.println(AESUtil.encrypt("admin12%…………#@￥13456"));
         System.out.println(encryptHex);

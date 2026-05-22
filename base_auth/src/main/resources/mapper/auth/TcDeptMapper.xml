@@ -22,7 +22,7 @@
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
-    id, factory, `name`, now_num, now_num_base, expect_num, dimission_num, parent_id, 
+    id, factory, `name`, now_num, now_num_base, expect_num, dimission_num, parent_id,
     `level`, orders, update_time, judge_enable
   </sql>
 
@@ -33,4 +33,69 @@
   <select id="findById" resultMap="BaseResultMapVo">
     select <include refid="Base_Column_List"/> from tc_dept where id=#{id,jdbcType=VARCHAR}
   </select>
+
+  <select id="getAllDeptWithParentAndChild" resultMap="BaseResultMap">
+      WITH RECURSIVE
+               parent_dept AS (SELECT *
+                          FROM tc_dept
+                          ${ew.customSqlSegment}
+
+                          UNION ALL
+
+                          SELECT d.*
+                          FROM tc_dept d
+                                   INNER JOIN parent_dept pd ON d.id = pd.parent_id
+                          WHERE d.judge_enable = 1),
+          child_dept AS (SELECT *
+                         FROM tc_dept
+                         ${ew.customSqlSegment}
+
+                         UNION ALL
+
+                         SELECT d.*
+                         FROM tc_dept d
+                                  INNER JOIN child_dept cd ON d.parent_id = cd.id
+                         WHERE d.judge_enable = 1)
+      SELECT *
+      FROM parent_dept
+      UNION
+      SELECT *
+      FROM child_dept
+      ORDER BY level;
+
+  </select>
+
+  <select id="getAllDeptWithChild" resultMap="BaseResultMap">
+      WITH RECURSIVE
+               child_dept AS (SELECT *
+                         FROM tc_dept
+               ${ew.customSqlSegment}
+
+               UNION ALL
+
+               SELECT d.*
+               FROM tc_dept d
+                   INNER JOIN child_dept cd ON d.parent_id = cd.id
+               WHERE d.judge_enable = 1)
+      SELECT *
+      FROM child_dept
+      ORDER BY level;
+    </select>
+
+  <select id="getAllDeptWithParent" resultMap="BaseResultMap">
+      WITH RECURSIVE
+               parent_dept AS (SELECT *
+                          FROM tc_dept
+               ${ew.customSqlSegment}
+
+               UNION ALL
+
+               SELECT d.*
+               FROM tc_dept d
+                   INNER JOIN parent_dept pd ON d.id = pd.parent_id
+               WHERE d.judge_enable = 1)
+      SELECT *
+      FROM parent_dept
+      ORDER BY level;
+    </select>
 </mapper>

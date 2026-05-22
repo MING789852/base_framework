@@ -7,6 +7,7 @@ import com.xm.advice.exception.exception.CommonException;
 import com.xm.auth.consts.ErrorCode;
 import com.xm.auth.domain.vo.CaptchaVo;
 import com.xm.util.cache.CacheUtil;
+import com.xm.util.http.HttpRequestUtil;
 
 import java.util.concurrent.TimeUnit;
 

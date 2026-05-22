@@ -8,12 +8,14 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.xm.advice.exception.exception.CommonException;
 import com.xm.auth.domain.entity.TcUser;
-import com.xm.auth.mapper.TcUserMapper;
+import com.xm.flowable.domain.entity.TcBusinessApprovalInstance;
+import com.xm.flowable.domain.entity.TcBusinessApproving;
 import com.xm.flowable.domain.entity.TcFlowableElements;
 import com.xm.flowable.domain.query.ActInst;
 import com.xm.flowable.domain.vo.*;
 import com.xm.flowable.enums.*;
 import com.xm.flowable.mapper.TcFlowableModelMapper;
+import com.xm.flowable.service.FlowableBusinessService;
 import com.xm.flowable.service.FlowableService;
 import com.xm.util.auth.UserInfoUtil;
 import com.xm.util.bean.SpringBeanUtil;
@@ -42,9 +44,9 @@ import java.util.stream.Collectors;
 public class FlowableUtil {
     private static TcFlowableModelMapper modelMapper;
 
-    private static TcUserMapper tcUserMapper;
-
     private static ExpressionManager expressionManager;
+
+    private static FlowableBusinessService businessService;
 
     @Autowired
     public  void setApprovingMapper(TcFlowableModelMapper approvingMapper) {
@@ -57,8 +59,8 @@ public class FlowableUtil {
     }
 
     @Autowired
-    public  void setTcUserMapper(TcUserMapper tcUserMapper) {
-        FlowableUtil.tcUserMapper = tcUserMapper;
+    public  void setBusinessService(FlowableBusinessService businessService) {
+        FlowableUtil.businessService = businessService;
     }
 
     public static String generaId(){
@@ -261,6 +263,9 @@ public class FlowableUtil {
     }
 
     public static <T> T getMapVariable(Map<String, Object> processVariables,String  key){
+        if (CollectionUtil.isEmpty(processVariables)){
+            return null;
+        }
         Object object = processVariables.get(key);
         if (object==null){
             return null;
@@ -301,7 +306,7 @@ public class FlowableUtil {
         taskInfoVo.setActName(taskInfoVo.getName());
 
         String assignee = taskInfoVo.getAssignee();
-        TcUser user = tcUserMapper.selectById(assignee);
+        TcUser user = UserInfoUtil.getUserById(assignee);
         if (user!=null){
             String actName = taskInfoVo.getActName();
             if (StrUtil.isBlank(actName)){
@@ -341,7 +346,7 @@ public class FlowableUtil {
         taskInfoVo.setActName(taskInfoVo.getName());
 
         String assignee = taskInfoVo.getAssignee();
-        TcUser user = tcUserMapper.selectById(assignee);
+        TcUser user = UserInfoUtil.getUserById(assignee);
         if (user!=null){
             String actName = taskInfoVo.getActName();
             if (StrUtil.isBlank(actName)){
@@ -367,7 +372,7 @@ public class FlowableUtil {
         }
         for (FlowElement source:sourceFlowElementList){
             if (source instanceof EndEvent){
-                downstreamFlowNode.put(source.getId(), (FlowNode) source);
+                downstreamFlowNode.put(source.getId(), source);
             }else {
                 List<FlowElement> downstreamFlowElementList=new ArrayList<>();
                 FlowNode flowNode= (FlowNode) source;
@@ -642,7 +647,7 @@ public class FlowableUtil {
             if (CollectionUtil.isEmpty(extensionElements)){
                 continue;
             }
-            ExtensionElement extensionElement = extensionElements.get(0);
+            ExtensionElement extensionElement = extensionElements.getFirst();
             map.put(key,extensionElement.getElementText());
         }
         return map;
@@ -762,13 +767,75 @@ public class FlowableUtil {
         }
     }
 
+    /**
+     * 当前用户是否能审批任务
+     */
     public static List<TaskInfoVo> currentUserValidateCanApprove(String processInstanceId){
-        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrToken();
+        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrTokenNotNull();
         FlowableService beanByClass = SpringBeanUtil.getBeanByClass(FlowableService.class);
         List<TaskInfoVo> taskInfoVos = beanByClass.getTaskByUserAndProcessId(currentLoginUserBySession, processInstanceId);
         if (CollectionUtil.isEmpty(taskInfoVos)){
             return new ArrayList<>();
         }
         return taskInfoVos;
+    }
+    public static boolean currentUserValidateCanApprove(String businessType,String businessId){
+        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrTokenNotNull();
+        List<TcBusinessApproving> currentUserApprovingList = businessService.
+                getApprovingList(businessType, businessId, Collections.singletonList(currentLoginUserBySession.getId()));
+        return CollectionUtil.isNotEmpty(currentUserApprovingList);
+    }
+
+
+    /**
+     * 当前用户的待审业务ID列表
+     */
+    public static List<String> getCurrentUserAllAppovalBusinessIdList(String businessType){
+        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrTokenNotNull();
+        List<TcBusinessApproving> approvingList = businessService.getApprovingList(businessType, Collections.singletonList(currentLoginUserBySession.getId()));
+        if (CollectionUtil.isEmpty(approvingList)){
+            return new ArrayList<>();
+        }
+        return approvingList.stream().map(TcBusinessApproving::getBusinessId).collect(Collectors.toList());
+    }
+
+    /**
+     * 根据businessId和businessType获取流程ID
+     */
+    public static String getProcessIdByBusiness(String businessType,String businessId){
+        TcBusinessApprovalInstance instance = businessService.getInstance(businessType, businessId);
+        if (instance==null){
+            return null;
+        }
+        return instance.getProcessId();
+    }
+
+
+    /**
+     * 保存或更新流程实例
+     */
+    public static void saveOrUpdateInstance(TcBusinessApprovalInstance instance, TcUser creator){
+        businessService.saveOrUpdateInstance(instance, creator);
+    }
+
+    /**
+     * 删除流程实例
+     */
+    public static void deleteInstanceByProcessId(String processId){
+        businessService.deleteInstanceByProcessId(processId);
+    }
+
+    /**
+     * 更新流程实例
+     */
+    public static void updateInstanceStatus(String businessType,String businessId, TaskStatusEnum statusEnum, boolean finish){
+        businessService.updateInstanceStatus(businessType,businessId, statusEnum, finish);
+    }
+
+    /**
+     * 删除流程实例
+     */
+    public static void deleteInstanceByProcessDefineKey(String processDefineKey){
+        businessService.deleteInstanceByProcessDefineKey(processDefineKey);
     }
 }

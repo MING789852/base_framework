@@ -2,8 +2,8 @@ package com.xm.configuration.datasource;
 
 import cn.hutool.core.collection.CollectionUtil;
 import com.alibaba.druid.pool.DruidDataSource;
-import com.alibaba.druid.support.http.StatViewServlet;
-import com.alibaba.druid.support.http.WebStatFilter;
+import com.alibaba.druid.support.jakarta.StatViewServlet;
+import com.alibaba.druid.support.jakarta.WebStatFilter;
 import com.baomidou.dynamic.datasource.creator.DataSourceProperty;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;

@@ -2,6 +2,8 @@
 import {computed, defineOptions, ref} from "vue";
 import QueryTypeEnum from "@/enums/QueryTypeEnum";
 import DyInputRange from "@/components/DyForm/DyInputRange.vue";
+import common from "@/utils/common";
+import i18nUtil from "@/utils/i18nUtil";
 
 defineOptions({
   name: "searchForm"
@@ -30,13 +32,18 @@ props.columns.forEach(item => {
 
 const newColumns = ref(tempColumn)
 const newQuery = computed(() =>props.query)
+
+
+const getLabelName = (item:ColumnDefine) => {
+  return i18nUtil.getI18NLocaleValue(item.label,item.i18nLocale)
+}
 </script>
 
 <template>
 
 <el-form ref="queryFrom" label-position="right" label-width="auto">
   <template v-for="(item, index) in newColumns" :key="index">
-      <el-form-item :label="item.label">
+      <el-form-item :label="getLabelName(item)">
         <el-input
           v-if="item.queryType === QueryTypeEnum.INPUT"
           v-model="newQuery.queryParams[queryWithCondition?item.prop+'_$_'+item.queryCondition:item.prop]"
@@ -87,14 +94,17 @@ const newQuery = computed(() =>props.query)
         />
         <dy-input-range  v-else-if="item.queryType === QueryTypeEnum.INPUT_RANGE"
                          v-model:rangeProp="newQuery.queryParams[queryWithCondition?item.prop+'_$_'+item.queryCondition:item.prop]"/>
-        <el-select v-else   v-model="newQuery.queryParams[queryWithCondition?item.prop+'_$_'+item.queryCondition:item.prop]" allow-create  filterable :multiple="true">
-          <el-option
-            v-for="(value,key) in dictList[item.prop]"
-            :key="key"
-            :label="value"
-            :value="key"
-          />
-        </el-select>
+        <el-select-v2 v-else
+                   v-model="newQuery.queryParams[queryWithCondition?item.prop+'_$_'+item.queryCondition:item.prop]"
+                   :options="common.getOptionsByDictMapping(dictList[item.prop])"
+                   allow-create  filterable :multiple="true">
+<!--          <el-option-->
+<!--            v-for="(value,key) in dictList[item.prop]"-->
+<!--            :key="key"-->
+<!--            :label="value"-->
+<!--            :value="key"-->
+<!--          />-->
+        </el-select-v2>
       </el-form-item>
   </template>
 </el-form>

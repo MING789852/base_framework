@@ -4,8 +4,6 @@ import com.xm.file.domain.entity.TcFile;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-import java.io.InputStream;
-
 @EqualsAndHashCode(callSuper = true)
 @Data
 public class TcFileWithByteArray extends TcFile {

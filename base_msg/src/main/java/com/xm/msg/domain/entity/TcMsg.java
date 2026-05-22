@@ -1,10 +1,11 @@
 package com.xm.msg.domain.entity;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Date;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotNull;
-import javax.validation.constraints.Size;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 /**
@@ -92,5 +93,6 @@ public class TcMsg implements Serializable {
     @Size(max = 3, message = "群组@所有人最大长度要小于 3")
     private String groupAtAll;
 
+    @Serial
     private static final long serialVersionUID = 1L;
 }

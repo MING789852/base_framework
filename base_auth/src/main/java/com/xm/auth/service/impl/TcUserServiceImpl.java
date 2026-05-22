@@ -17,10 +17,10 @@ import com.xm.auth.mapper.TcUserMapper;
 import com.xm.auth.service.ExternalUserService;
 import com.xm.auth.service.TcUserRoleRelService;
 import com.xm.auth.service.TcUserService;
-import com.xm.auth.service.UserDeptRelService;
+import com.xm.auth.service.TcUserDeptRelService;
 import com.xm.module.core.params.QueryData;
 import com.xm.util.auth.LoginSessionUtil;
-import com.xm.util.auth.LoginUtil;
+import com.xm.util.auth.LoginActionUtil;
 import com.xm.util.auth.UserInfoUtil;
 import com.xm.util.auth.params.RequestAction;
 import com.xm.util.bean.SpringBeanUtil;
@@ -61,6 +61,14 @@ public class TcUserServiceImpl implements TcUserService {
     }
 
     @Override
+    public void updateLastLoginTime(String id, Date date) {
+        TcUser temp=new TcUser();
+        temp.setId(id);
+        temp.setLastLoginTime(date);
+        tcUserMapper.updateById(temp);
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public String changeEnable(UserEnableVo userEnableVo) {
         List<TcUser> tcUserList=userEnableVo.getTcUserList();
@@ -73,6 +81,13 @@ public class TcUserServiceImpl implements TcUserService {
             TcUser temp=new TcUser();
             temp.setJudgeEnable(judgeEnable);
             tcUserMapper.update(temp,tcUserLambdaQueryWrapper);
+
+            //如果有登录则把登录用户踢出
+            for (TcUser tcUser : tcUserList){
+                if (judgeEnable==0){
+                    LoginSessionUtil.removeSessionByUserName(tcUser.getUsername());
+                }
+            }
         }
         return "操作成功";
     }
@@ -85,12 +100,12 @@ public class TcUserServiceImpl implements TcUserService {
                 tcUser.setUserType(UserTypeEnum.SYSTEM.getValue());
             }
         }
-        return saveOrUpdateData(list,true);
+        return saveOrUpdateData(list, true);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public String saveOrUpdateData(List<TcUser> tcUserList,Boolean updateUser) {
+    public String saveOrUpdateData(List<TcUser> tcUserList,Boolean allowUpdateUser) {
         if (CollectionUtil.isNotEmpty(tcUserList)){
             for (int i = 0; i < tcUserList.size(); i++) {
                 TcUser tcUser=tcUserList.get(i);
@@ -124,7 +139,7 @@ public class TcUserServiceImpl implements TcUserService {
                         tcUserMapper.insert(tcUser);
                     }
                 }else {
-                    if (updateUser){
+                    if (allowUpdateUser){
                         if (StrUtil.isNotBlank(tcUser.getPassword())){
                             tcUser.setPassword(AESUtil.encrypt(tcUser.getPassword()));
                         }
@@ -160,6 +175,22 @@ public class TcUserServiceImpl implements TcUserService {
             return new HashMap<>();
         }
         return tcUserList.stream().collect(Collectors.toMap(TcUser::getId,TcUser::getNickName));
+    }
+
+    @Override
+    public String viewPassword(TcUser user) {
+        if (user==null){
+            throw new CommonException("用户不存在");
+        }
+        String id = user.getId();
+        TcUser userById = getUserById(id);
+        if (userById==null){
+            throw new CommonException("用户不存在");
+        }
+        if ("admin".equals(userById.getUsername())){
+            throw new CommonException("超级管理员密码无法查看");
+        }
+        return AESUtil.decrypt(userById.getPassword());
     }
 
     @Override
@@ -221,9 +252,12 @@ public class TcUserServiceImpl implements TcUserService {
     }
 
     @Override
-    public List<TcUser> getUserList() {
+    public List<TcUser> getUserListByUserType(List<Integer> userTypeList) {
+        if (CollectionUtil.isEmpty(userTypeList)){
+            return new ArrayList<>();
+        }
         LambdaQueryWrapper<TcUser> lambdaQueryWrapper=new LambdaQueryWrapper<>();
-        lambdaQueryWrapper.eq(TcUser::getUserType,UserTypeEnum.DINGDING.getValue());
+        lambdaQueryWrapper.in(TcUser::getUserType,userTypeList);
         List<TcUser> tcUserList=tcUserMapper.selectList(lambdaQueryWrapper);
         tcUserList.forEach(item->{
             item.setPassword("");
@@ -233,10 +267,31 @@ public class TcUserServiceImpl implements TcUserService {
         return tcUserList;
     }
 
+
+    private boolean isContainSearchText(String searchText, LoginUserVo loginUserVo){
+        if (StrUtil.isNotBlank(searchText)){
+            boolean nickNameFlag = Optional.ofNullable(loginUserVo.getNickName())
+                    .orElse("").contains(searchText);
+            boolean userNameFlag = Optional.ofNullable(loginUserVo.getUsername())
+                    .orElse("").contains(searchText);
+            boolean jobNumberFlag = Optional.ofNullable(loginUserVo.getJobNumber())
+                    .orElse("").contains(searchText);
+            return nickNameFlag || userNameFlag || jobNumberFlag;
+        }else {
+            return true;
+        }
+    }
+
     @Override
-    public List<LoginUserVo> getAllLoginUser() {
+    public List<LoginUserVo> getAllLoginUser(String searchText) {
         Map<String, LoginUserVo> allLoginUserBySession = LoginSessionUtil.getAllLoginUserBySession();
-        return new ArrayList<>(allLoginUserBySession.values());
+        ArrayList<LoginUserVo> loginUserVos = new ArrayList<>(allLoginUserBySession.values());
+        if (StrUtil.isNotBlank(searchText)){
+            loginUserVos = loginUserVos.stream()
+                    .filter(item -> isContainSearchText(searchText,item))
+                    .collect(Collectors.toCollection(ArrayList::new));
+        }
+        return loginUserVos;
     }
 
     @Override
@@ -269,15 +324,15 @@ public class TcUserServiceImpl implements TcUserService {
         list=list.stream().filter(item->StrUtil.isNotBlank(item.getId())).collect(Collectors.toList());
 
         TcUserRoleRelService tcUserRoleRelService = SpringBeanUtil.getBeanByClass(TcUserRoleRelService.class);
-        UserDeptRelService userDeptRelService = SpringBeanUtil.getBeanByClass(UserDeptRelService.class);
+        TcUserDeptRelService tcUserDeptRelService = SpringBeanUtil.getBeanByClass(TcUserDeptRelService.class);
         for (TcUser tcUser:list){
             //删除用户
             String id = tcUser.getId();
             tcUserMapper.deleteById(id);
             //删除用户角色关联
-            tcUserRoleRelService.unRelByUserIdList(Collections.singletonList(id));
+            tcUserRoleRelService.deleteRelByUserIdList(Collections.singletonList(id));
             //删除用户部门关联
-            userDeptRelService.delRelatedByUserId(id);
+            tcUserDeptRelService.delRelatedByUserId(Collections.singletonList(id));
             //强制退出登录
             LoginUserVo loginUserVo = new LoginUserVo();
             BeanUtil.copyProperties(tcUser,loginUserVo);
@@ -287,7 +342,15 @@ public class TcUserServiceImpl implements TcUserService {
     }
 
     @Override
-    public TcUser selectById(String id) {
+    public List<TcUser> getUserListByIdList(List<String> idList) {
+        if (CollectionUtil.isEmpty(idList)){
+            return new ArrayList<>();
+        }
+        return tcUserMapper.selectByIds(idList);
+    }
+
+    @Override
+    public TcUser getUserById(String id) {
         if (StrUtil.isBlank(id)){
             return null;
         }
@@ -295,10 +358,47 @@ public class TcUserServiceImpl implements TcUserService {
     }
 
     @Override
+    public List<TcUser> getUserListByUserNameList(List<String> userNameList) {
+        if (CollectionUtil.isEmpty(userNameList)){
+            return new ArrayList<>();
+        }
+        LambdaQueryWrapper<TcUser> lambdaQueryWrapper=new LambdaQueryWrapper<>();
+        lambdaQueryWrapper.in(TcUser::getUsername,userNameList);
+        return tcUserMapper.selectList(lambdaQueryWrapper);
+    }
+
+    @Override
     public TcUser getUserByUserName(String userName) {
+        if (StrUtil.isBlank(userName)){
+            return null;
+        }
         LambdaQueryWrapper<TcUser> lambdaQueryWrapper=new LambdaQueryWrapper<>();
         lambdaQueryWrapper.eq(TcUser::getUsername,userName);
         return tcUserMapper.selectOne(lambdaQueryWrapper);
+    }
+
+    @Override
+    public List<TcUser> getUserListByNickNameList(List<String> nickNameList) {
+        if (CollectionUtil.isEmpty(nickNameList)){
+            return new ArrayList<>();
+        }
+        LambdaQueryWrapper<TcUser> lambdaQueryWrapper=new LambdaQueryWrapper<>();
+        lambdaQueryWrapper.in(TcUser::getNickName,nickNameList);
+        return tcUserMapper.selectList(lambdaQueryWrapper);
+    }
+
+    @Override
+    public TcUser getUserByWorkNum(String workNum) {
+        if (StrUtil.isBlank(workNum)){
+            return null;
+        }
+        LambdaQueryWrapper<TcUser> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(TcUser::getJobNumber,workNum);
+        List<TcUser> tcUserList = tcUserMapper.selectList(queryWrapper);
+        if (CollectionUtil.isEmpty(tcUserList)){
+            return null;
+        }
+        return tcUserList.getFirst();
     }
 
     @Override
@@ -313,7 +413,7 @@ public class TcUserServiceImpl implements TcUserService {
             throw new CommonException("数据为空,无法操作");
         }
         for (String username:usernameList){
-            LoginUtil.resetTryCount(username);
+            LoginActionUtil.resetTryCount(username);
         }
         return "操作成功";
     }

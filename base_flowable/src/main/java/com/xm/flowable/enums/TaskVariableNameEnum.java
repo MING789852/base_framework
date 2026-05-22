@@ -6,5 +6,5 @@ public enum TaskVariableNameEnum {
     transferUser,
     executeTaskUserName,
     executeTaskUserId,
-    msg;
+    msg
 }

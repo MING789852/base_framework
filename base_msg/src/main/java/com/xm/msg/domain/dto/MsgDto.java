@@ -15,5 +15,5 @@ public class MsgDto{
     private List<String> toUserIdList;
     private String jumpUrl;
     private String groupId;
-    private boolean groupAtAll;
+    private String groupAtAll;
 }

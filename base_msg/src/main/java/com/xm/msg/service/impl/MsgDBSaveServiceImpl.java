@@ -68,7 +68,7 @@ public class MsgDBSaveServiceImpl implements MsgSaveService {
     }
 
     @Override
-    public boolean saveMsg(Msg msg) {
+    public void saveMsg(Msg msg) {
         if (msg==null){
             throw new CommonException("消息为空，无法保存");
         }
@@ -91,11 +91,10 @@ public class MsgDBSaveServiceImpl implements MsgSaveService {
                 msgMapper.updateById(tcMsg);
             }
         }
-        return true;
     }
 
     @Override
-    public boolean deleteMsg(String id) {
-        return msgMapper.deleteById(id)>0;
+    public void deleteMsg(String id) {
+        msgMapper.deleteById(id);
     }
 }

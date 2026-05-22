@@ -3,15 +3,9 @@ package com.xm.util.dingding.jumpUrl;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.URLUtil;
 import com.xm.configuration.baseUrl.BaseUrlProperty;
-import com.xm.configuration.dingding.DingdingConfig;
 import com.xm.configuration.dingding.DingdingProperty;
-import com.xm.configuration.dingding.KeyDingdingProperty;
-import com.xm.core.enums.MsgActionTypeEnum;
-import com.xm.core.msg.JumpUrlParamGenerate;
-import com.xm.core.msg.params.JumpUrlParam;
 import com.xm.util.bean.SpringBeanUtil;
 import com.xm.util.dingding.DingDingUtil;
-import com.xm.util.dingding.jumpUrl.params.DDJumpUrlParamGenerate;
 
 public class DingDingJumpUrlUtil {
 

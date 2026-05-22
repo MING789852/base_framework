@@ -11,14 +11,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 
-import java.io.IOException;
-
 @Component
 public class FreemarkerConfig {
 
     @Bean("classPathResourceFreemarkerConfiguration")
     @Primary
-    public Configuration  freemarkerConfiguration() throws IOException {
+    public Configuration  freemarkerConfiguration() {
         Configuration cfg = new Configuration(Configuration.VERSION_2_3_33);
         // Specify the source where the template files come from. Here I set a
         // plain directory for it, but non-file-system sources are possible too:

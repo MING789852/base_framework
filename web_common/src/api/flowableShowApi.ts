@@ -12,6 +12,10 @@ class Api {
     getTodoList(){
         return http.post("/flowableShow/getTodoList")
     }
+
+    reNew (data: any) {
+        return http.post("/flowableShow/reNew", {data: data})
+    }
 }
 
 const api = new Api()

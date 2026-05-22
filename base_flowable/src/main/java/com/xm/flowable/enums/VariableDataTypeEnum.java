@@ -31,31 +31,17 @@ public class VariableDataTypeEnum {
             if (type==null){
                 throw new CommonException(StrUtil.format("请指定变量->{}类型", variableData.getKey()));
             }
-            if (VariableDataTypeEnum.BigDecimal_type.equals(type)){
-                return new BigDecimal(variableData.getValue().toString());
-            }
-            if (VariableDataTypeEnum.String_type.equals(type)){
-                return variableData.getValue().toString();
-            }
-            if (VariableDataTypeEnum.Integer_type.equals(type)){
-                return Integer.parseInt(variableData.getValue().toString());
-            }
-            if (VariableDataTypeEnum.Boolean_type.equals(type)){
-                return Boolean.parseBoolean(variableData.getValue().toString());
-            }
-            if (VariableDataTypeEnum.Double_type.equals(type)){
-                return Double.parseDouble(variableData.getValue().toString());
-            }
-            if (VariableDataTypeEnum.Float_type.equals(type)){
-                return Float.parseFloat(variableData.getValue().toString());
-            }
-            if (VariableDataTypeEnum.Long_type.equals(type)){
-                return Long.parseLong(variableData.getValue().toString());
-            }
-            if (VariableDataTypeEnum.ListJson.equals(type)){
-                return JSONUtil.toList(variableData.getValue().toString(), Object.class);
-            }
-            return variableData.getValue();
+            return switch (type) {
+                case VariableDataTypeEnum.BigDecimal_type -> new BigDecimal(variableData.getValue().toString());
+                case VariableDataTypeEnum.String_type -> variableData.getValue().toString();
+                case VariableDataTypeEnum.Integer_type -> Integer.parseInt(variableData.getValue().toString());
+                case VariableDataTypeEnum.Boolean_type -> Boolean.parseBoolean(variableData.getValue().toString());
+                case VariableDataTypeEnum.Double_type -> Double.parseDouble(variableData.getValue().toString());
+                case VariableDataTypeEnum.Float_type -> Float.parseFloat(variableData.getValue().toString());
+                case VariableDataTypeEnum.Long_type -> Long.parseLong(variableData.getValue().toString());
+                case VariableDataTypeEnum.ListJson -> JSONUtil.toList(variableData.getValue().toString(), Object.class);
+                default -> variableData.getValue();
+            };
         }else {
             return null;
         }

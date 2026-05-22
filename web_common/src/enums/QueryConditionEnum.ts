@@ -13,6 +13,7 @@ enum QueryConditionEnum {
   RANGE="range",
   //日期范围查询条件，后端对开始日期和结束日期做了特殊处理，转化为sql就是BETWEEN ? AND ?
   BETWEEN_DATE = "betweenDate",
+  BETWEEN_DATE_TIME = "betweenDateTime",
   //月份范围查询条件，后端对开始日期和结束日期做了特殊处理，转化为sql就是BETWEEN ? AND ?
   BETWEEN_MONTH = "betweenMonth",
   //日期字符串范围查询条件 yyyy-MM-dd 格式

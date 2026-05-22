@@ -26,4 +26,9 @@ public class MappingUserConfigController {
     public Result<String> saveConfig(String configKey,@RequestBody List<MappingUserConfig> list) {
         return Result.successForData(configService.saveConfig(configKey,list));
     }
+
+    @PostMapping("reBuildConfig")
+    public Result<String> reBuildConfig(String configKey) {
+        return Result.successForData(configService.reBuildConfig(configKey));
+    }
 }

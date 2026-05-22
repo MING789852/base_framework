@@ -88,3 +88,15 @@ interface AuthFunctionParams{
 interface AuthFunction{
     execute(params:AuthFunctionParams):void;
 }
+
+//LoginWithUserNameAndPassword：账号密码登录
+//LoginDingDingScan：钉钉扫码登录
+//LoginPhone：手机登录
+//LoginRegister：注册
+//LoginUpdate：忘记密码
+type LoginTypeList = 'LoginWithUserNameAndPassword'|'LoginDingDingScan'|'LoginPhone'|'LoginRegister'|'LoginUpdate'
+
+interface LoginTypeConfig{
+    defaultLoginType: LoginTypeList
+    loginTypeList: Array<LoginTypeList>
+}

@@ -68,11 +68,7 @@ public class MsgUtil {
             msgSendResultList.add(sendResult);
         }
         if (CollectionUtil.isNotEmpty(msgSendResultList)&&CollectionUtil.isNotEmpty(msgResultHandleService)){
-            ThreadUtil.getExecutor().execute(() -> {
-                msgResultHandleService.forEach((key,value)->{
-                    value.execute(msgSendResultList);
-                });
-            });
+            ThreadUtil.getExecutor().execute(() -> msgResultHandleService.forEach((key, value)-> value.execute(msgSendResultList)));
         }
     }
 

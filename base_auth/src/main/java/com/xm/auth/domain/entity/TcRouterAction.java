@@ -1,14 +1,19 @@
 package com.xm.auth.domain.entity;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Date;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotNull;
-import javax.validation.constraints.Size;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import lombok.Data;
+import lombok.ToString;
 
 /**
  * 路由操作
  */
+@Data
+@ToString
 public class TcRouterAction implements Serializable {
     /**
     * 主键
@@ -71,105 +76,6 @@ public class TcRouterAction implements Serializable {
     */
     private Date updateDate;
 
+    @Serial
     private static final long serialVersionUID = 1L;
-
-    public String getId() {
-        return id;
-    }
-
-    public void setId(String id) {
-        this.id = id == null ? null : id.trim();
-    }
-
-    public String getRouterId() {
-        return routerId;
-    }
-
-    public void setRouterId(String routerId) {
-        this.routerId = routerId == null ? null : routerId.trim();
-    }
-
-    public String getActionCode() {
-        return actionCode;
-    }
-
-    public void setActionCode(String actionCode) {
-        this.actionCode = actionCode == null ? null : actionCode.trim();
-    }
-
-    public String getActionName() {
-        return actionName;
-    }
-
-    public void setActionName(String actionName) {
-        this.actionName = actionName == null ? null : actionName.trim();
-    }
-
-    public String getActionType() {
-        return actionType;
-    }
-
-    public void setActionType(String actionType) {
-        this.actionType = actionType == null ? null : actionType.trim();
-    }
-
-    public Integer getJudgeEnable() {
-        return judgeEnable;
-    }
-
-    public void setJudgeEnable(Integer judgeEnable) {
-        this.judgeEnable = judgeEnable;
-    }
-
-    public String getCreateUser() {
-        return createUser;
-    }
-
-    public void setCreateUser(String createUser) {
-        this.createUser = createUser == null ? null : createUser.trim();
-    }
-
-    public Date getCreateDate() {
-        return createDate;
-    }
-
-    public void setCreateDate(Date createDate) {
-        this.createDate = createDate;
-    }
-
-    public String getUpdateUser() {
-        return updateUser;
-    }
-
-    public void setUpdateUser(String updateUser) {
-        this.updateUser = updateUser == null ? null : updateUser.trim();
-    }
-
-    public Date getUpdateDate() {
-        return updateDate;
-    }
-
-    public void setUpdateDate(Date updateDate) {
-        this.updateDate = updateDate;
-    }
-
-    @Override
-    public String toString() {
-        StringBuilder sb = new StringBuilder();
-        sb.append(getClass().getSimpleName());
-        sb.append(" [");
-        sb.append("Hash = ").append(hashCode());
-        sb.append(", id=").append(id);
-        sb.append(", routerId=").append(routerId);
-        sb.append(", actionCode=").append(actionCode);
-        sb.append(", actionName=").append(actionName);
-        sb.append(", actionType=").append(actionType);
-        sb.append(", judgeEnable=").append(judgeEnable);
-        sb.append(", createUser=").append(createUser);
-        sb.append(", createDate=").append(createDate);
-        sb.append(", updateUser=").append(updateUser);
-        sb.append(", updateDate=").append(updateDate);
-        sb.append("]");
-        return sb.toString();
-    }
 }

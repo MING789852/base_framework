@@ -47,8 +47,7 @@ public class SqlGenerateUtil {
 
         if (Objects.requireNonNull(dbTypeEnum) == DbTypeEnum.sqlserver) {
             SQLStatement sqlStatement = SQLUtils.parseSingleStatement(sql, DbType.sqlserver, false);
-            if (sqlStatement instanceof SQLSelectStatement) {
-                SQLSelectStatement sqlSelectStatement = (SQLSelectStatement) sqlStatement;
+            if (sqlStatement instanceof SQLSelectStatement sqlSelectStatement) {
                 SQLSelect select = sqlSelectStatement.getSelect();
                 pageSqlResult.setPageSql(getSqlSeverPageSql(select, pageNum, pageSize, wrapper));
                 pageSqlResult.setCountSql(getCountSql(select, wrapper));
@@ -63,8 +62,7 @@ public class SqlGenerateUtil {
         String resultSql = "";
         if (Objects.requireNonNull(dbTypeEnum) == DbTypeEnum.sqlserver) {
             SQLStatement sqlStatement = SQLUtils.parseSingleStatement(sql, DbType.sqlserver, false);
-            if (sqlStatement instanceof SQLSelectStatement) {
-                SQLSelectStatement sqlSelectStatement = (SQLSelectStatement) sqlStatement;
+            if (sqlStatement instanceof SQLSelectStatement sqlSelectStatement) {
                 SQLSelect select = sqlSelectStatement.getSelect();
                 resultSql = getSqlServerSql(select, wrapper);
             }
@@ -142,15 +140,19 @@ public class SqlGenerateUtil {
         String pageSql;
 
         if (orderBy==null){
-            notWithSql= StrUtil.format("{}\n"+
-                    "Order By 1\n" +
-                    "OFFSET {} ROWS\n" +
-                    "FETCH NEXT {} ROWS ONLY\n",notWithSql,offset,pageSize);
+            notWithSql= StrUtil.format("""
+                    {}
+                    Order By 1
+                    OFFSET {} ROWS
+                    FETCH NEXT {} ROWS ONLY
+                    """,notWithSql,offset,pageSize);
         }else {
-            notWithSql= StrUtil.format("{}\n"+
-                    "{}\n" +
-                    "OFFSET {} ROWS\n" +
-                    "FETCH NEXT {} ROWS ONLY\n",notWithSql,orderBy.toString(),offset,pageSize);
+            notWithSql= StrUtil.format("""
+                    {}
+                    {}
+                    OFFSET {} ROWS
+                    FETCH NEXT {} ROWS ONLY
+                    """,notWithSql,orderBy.toString(),offset,pageSize);
         }
 
         if (withSubQuery!=null){

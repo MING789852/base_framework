@@ -3,6 +3,7 @@ package com.xm.msg.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.xm.core.enums.MsgActionTypeEnum;
 import com.xm.core.msg.consts.MsgTypeConst;
@@ -39,9 +40,19 @@ public class MsgMainModelServiceImpl implements MsgMainModelService {
     }
 
     @Override
+    public List<TcMsg> selectByList(QueryData<TcMsg> queryData) {
+        QueryWrapper<TcMsg> queryWrapper = queryData.generateQueryWrapper();
+        return tcMsgMapper.selectWithUserPage(null, queryWrapper);
+    }
+
+    @Override
     public Page<TcMsg> selectByPage(QueryData<TcMsg> queryData) {
-        queryData.getWrapper().orderByDesc("create_date");
-        return MsgMainModelService.super.selectByPage(queryData);
+        QueryWrapper<TcMsg> queryWrapper = queryData.generateQueryWrapper();
+        Page<TcMsg> page=new Page<>(queryData.getCurrent(), queryData.getSize());
+        queryWrapper.orderByDesc("create_date");
+        List<TcMsg> tcMsgs = tcMsgMapper.selectWithUserPage(page, queryWrapper);
+        page.setRecords(tcMsgs);
+        return page;
     }
 
     @Override

@@ -21,7 +21,7 @@ public class TcDictGroupController {
     private final TcDictGroupService dictGroupService;
 
     @PostMapping("selectByPage")
-    public Result<Page<TcDictGroup>> selectByPage(@RequestBody QueryData queryData){
+    public Result<Page<TcDictGroup>> selectByPage(@RequestBody QueryData<TcDictGroup> queryData){
         return Result.successForData(dictGroupService.selectByPage(queryData));
     }
 

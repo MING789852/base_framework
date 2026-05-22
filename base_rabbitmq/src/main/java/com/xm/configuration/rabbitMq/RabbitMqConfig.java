@@ -14,13 +14,11 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 @Slf4j
 public class RabbitMqConfig {
-    @Bean
-    public RabbitAdmin rabbitAdmin(@Autowired ConnectionFactory connectionFactory){
-        RabbitAdmin rabbitAdmin=new RabbitAdmin(connectionFactory);
-        rabbitAdmin.setAutoStartup(true);
-        return rabbitAdmin;
-    }
 
+    static {
+        // 在动态创建监听器之前，强制设置系统全局信任，防止 Spring 安全检查拦截
+        System.setProperty("spring.amqp.deserialization.trust.all", "true");
+    }
 
     @Bean
     public RabbitTemplate rabbitTemplate(@Autowired RabbitAdmin rabbitAdmin){
@@ -48,5 +46,12 @@ public class RabbitMqConfig {
         rabbitTemplate.setMandatory(true);
 
         return rabbitTemplate;
+    }
+
+    @Bean
+    public RabbitAdmin rabbitAdmin(@Autowired ConnectionFactory connectionFactory){
+        RabbitAdmin rabbitAdmin=new RabbitAdmin(connectionFactory);
+        rabbitAdmin.setAutoStartup(true);
+        return rabbitAdmin;
     }
 }

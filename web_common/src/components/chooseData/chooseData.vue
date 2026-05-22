@@ -7,8 +7,8 @@
                    :query-in-header-with-condition="true"
                    :queryInHeader="queryInHeader">
         <template #button_end>
-          <el-button class="font-bold" size="small" type="primary" @click="selectFn">选中</el-button>
-          <el-button class="font-bold" size="small" type="primary" @click="closeFn">关闭</el-button>
+          <el-button class="font-bold" size="small" type="primary" @click="selectFn">{{i18nUtil.getI18NLocaleValue('选中',{en:'Choose'})}}</el-button>
+          <el-button class="font-bold" size="small" type="primary" @click="closeFn">{{i18nUtil.getI18NLocaleValue('关闭',{en:'Close'})}}</el-button>
         </template>
       </commonTable>
     </el-dialog>
@@ -23,6 +23,7 @@ import commonTable from "@/components/table/commonTable.vue";
 import common from "@/utils/common"
 import TableFnClass from "@/class/TableFnClass";
 import {isNullOrUnDef} from "@pureadmin/utils";
+import i18nUtil from "@/utils/i18nUtil";
 const dialogIsOpen = ref(true)
 interface Props {
   columns: Array<ColumnDefine>
@@ -69,7 +70,7 @@ tableFn.getData = () => {
 }
 const selectFn = () => {
   if (commonTableRef.value.selectTableData.length === 0){
-    return message("请选中数据后操作",{type:"warning"})
+    return common.showMsgTip('selectAction')
   }
   emits('choose',commonTableRef.value.selectTableData)
 }

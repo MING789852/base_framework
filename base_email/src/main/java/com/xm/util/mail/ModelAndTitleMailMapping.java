@@ -11,5 +11,5 @@ public class ModelAndTitleMailMapping {
 
     private String title;
 
-    private MailTableValueConvert mailTableValueConvert;
+    private MailTableValueConvert<?,?> mailTableValueConvert;
 }

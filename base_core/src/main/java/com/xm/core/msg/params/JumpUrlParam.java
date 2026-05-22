@@ -21,6 +21,8 @@ public class JumpUrlParam {
 
     //是否使用baseUrl配置,默认为true，如果为false则需要添加customUrl
     private boolean useConfigUrl=true;
+    //http(s)://(ip或域名):(端口)
+    private String customUrl;
     //是否使用外网链接(useConfigUrl为true时才生效)
     private boolean useConfigOutUrl=false;
 
@@ -28,8 +30,6 @@ public class JumpUrlParam {
     //链接直接跳转
     //例如直接跳转百度：https://www.baidu.com/
     private String outDirectLink;
-    //http(s)://(ip或域名):(端口)
-    private String customUrl;
 
 
     public String generate(Class<? extends JumpUrlParamGenerate> jumpUrlParamGenerateClass){

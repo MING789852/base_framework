@@ -13,6 +13,7 @@ import { themePreprocessorPlugin } from "@pureadmin/theme";
 import VueI18nPlugin from "@intlify/unplugin-vue-i18n/vite";
 import { genScssMultipleScopeVars } from "../../web_common/src/layout/theme";
 import { vitePluginFakeServer } from "vite-plugin-fake-server";
+import vueDevTools from 'vite-plugin-vue-devtools'
 
 export function getPluginsList(
   VITE_CDN: boolean,
@@ -23,10 +24,11 @@ export function getPluginsList(
     vue(),
     // jsx、tsx语法支持
     vueJsx(),
+    //把多格式语言资源（YAML/JSON）编译成 Vue i18n 可直接使用的插件
     VueI18nPlugin({
       runtimeOnly: true,
       compositionOnly: true,
-      include: [pathResolve("../../web_common/locales/**")]
+      include: [pathResolve("../../web_common/locales/**"), pathResolve("../locales/**")]
     }),
     viteBuildInfo(),
     /**
@@ -54,7 +56,9 @@ export function getPluginsList(
     VITE_CDN ? cdn : null,
     configCompressPlugin(VITE_COMPRESSION),
     // 线上环境删除console
-    removeConsole({ external: ["src/assets/iconfont/iconfont.js"] }),
+    // removeConsole({ external: ["src/assets/iconfont/iconfont.js"] }),
+    //vue dev工具
+    vueDevTools(),
     // 打包分析
     lifecycle === "report"
       ? visualizer({ open: true, brotliSize: true, filename: "report.html" })

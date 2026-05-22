@@ -22,4 +22,10 @@ public class DDUserController {
     public Result<UserVo> loginByAuthCode(String authCode, @RequestParam(required = false) String configKey){
         return Result.successForData(dingDingUserService.loginByDingDingAuthCode(authCode,configKey));
     }
+
+    @GetMapping("loginByScanAuthCode")
+    @IgnoreAuth
+    public Result<UserVo> loginByScanAuthCode(String scanAuthCode, @RequestParam(required = false) String configKey){
+        return Result.successForData(dingDingUserService.loginByScanAuthCode(scanAuthCode,configKey));
+    }
 }

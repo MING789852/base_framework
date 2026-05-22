@@ -23,6 +23,8 @@ import Check from "@iconify-icons/ep/check";
 import dayIcon from "@/assets/svg/day.svg?component";
 import darkIcon from "@/assets/svg/dark.svg?component";
 import systemIcon from "@/assets/svg/system.svg?component";
+import { useI18n } from "vue-i18n";
+const { t } = useI18n();
 
 const { device } = useNav();
 const { isDark } = useDark();
@@ -163,41 +165,41 @@ const getThemeColor = computed(() => {
 const themeOptions = computed<Array<OptionsType>>(() => {
   return [
     {
-      label: "浅色",
+      label: t('panel.pureThemeModeLight'),
       icon: dayIcon,
       theme: "light",
-      tip: "清新启航，点亮舒适的工作界面",
+      tip: t('panel.pureThemeModeLightTip'),
       iconAttrs: { fill: isDark.value ? "#fff" : "#000" }
     },
     {
-      label: "深色",
+      label: t('panel.pureThemeModeDark'),
       icon: darkIcon,
       theme: "dark",
-      tip: "月光序曲，沉醉于夜的静谧雅致",
+      tip: t('panel.pureThemeModeDarkTip'),
       iconAttrs: { fill: isDark.value ? "#fff" : "#000" }
     },
     {
-      label: "自动",
+      label: t('panel.pureThemeModeSystem'),
       icon: systemIcon,
       theme: "system",
-      tip: "同步时光，界面随晨昏自然呼应",
+      tip: t('panel.pureThemeModeSystemTip'),
       iconAttrs: { fill: isDark.value ? "#fff" : "#000" }
     }
   ];
 });
 
-const markOptions: Array<OptionsType> = [
+const markOptions = computed<Array<OptionsType>>(() =>[
   {
-    label: "灵动",
-    tip: "灵动标签，添趣生辉",
+    label: t("panel.pureTagsStyleSmart"),
+    tip: t("panel.pureTagsStyleSmartTip"),
     value: "smart"
   },
   {
-    label: "卡片",
-    tip: "卡片标签，高效浏览",
+    label: t("panel.pureTagsStyleCard"),
+    tip: t("panel.pureTagsStyleCardTip"),
     value: "card"
   }
-];
+]);
 
 /** 设置导航模式 */
 function setLayoutModel(layout: string) {
@@ -278,7 +280,7 @@ onUnmounted(() => removeMatchMedia);
 <template>
   <panel>
     <div class="p-6">
-      <p class="mb-3 font-medium text-sm dark:text-white">整体风格</p>
+      <p class="mb-3 font-medium text-sm dark:text-white">{{ t("panel.pureThemeMode") }}</p>
       <Segmented
         class="select-none"
         :modelValue="overallStyle === 'system' ? 2 : dataTheme ? 1 : 0"
@@ -295,7 +297,7 @@ onUnmounted(() => removeMatchMedia);
         "
       />
 
-      <p class="mt-5 mb-3 font-medium text-sm dark:text-white">主题色</p>
+      <p class="mt-5 mb-3 font-medium text-sm dark:text-white">{{t("panel.pureThemeColor")}} </p>
       <ul class="theme-color">
         <li
           v-for="(item, index) in themeColors"
@@ -314,12 +316,12 @@ onUnmounted(() => removeMatchMedia);
         </li>
       </ul>
 
-      <p class="mt-5 mb-3 font-medium text-sm dark:text-white">导航模式</p>
+      <p class="mt-5 mb-3 font-medium text-sm dark:text-white">{{ t("panel.pureMenuLayout") }}</p>
       <ul class="pure-theme">
         <li
           ref="verticalRef"
           v-tippy="{
-            content: '左侧菜单，亲切熟悉',
+            content: t('panel.pureVerticalTip'),
             zIndex: 41000
           }"
           :class="layoutTheme.layout === 'vertical' ? 'is-select' : ''"
@@ -332,7 +334,7 @@ onUnmounted(() => removeMatchMedia);
           v-if="device !== 'mobile'"
           ref="horizontalRef"
           v-tippy="{
-            content: '顶部菜单，简洁概览',
+            content: t('panel.pureHorizontalTip'),
             zIndex: 41000
           }"
           :class="layoutTheme.layout === 'horizontal' ? 'is-select' : ''"
@@ -345,7 +347,7 @@ onUnmounted(() => removeMatchMedia);
           v-if="device !== 'mobile'"
           ref="mixRef"
           v-tippy="{
-            content: '混合菜单，灵活多变',
+            content: t('panel.pureMixTip'),
             zIndex: 41000
           }"
           :class="layoutTheme.layout === 'mix' ? 'is-select' : ''"
@@ -356,7 +358,7 @@ onUnmounted(() => removeMatchMedia);
         </li>
       </ul>
 
-      <p class="mt-5 mb-3 font-medium text-base dark:text-white">页签风格</p>
+      <p class="mt-5 mb-3 font-medium text-base dark:text-white">{{ t("panel.pureTagsStyle") }}</p>
       <Segmented
         class="select-none"
         :modelValue="markValue === 'smart' ? 0 : 1"
@@ -364,10 +366,10 @@ onUnmounted(() => removeMatchMedia);
         @change="onChange"
       />
 
-      <p class="mt-5 mb-1 font-medium text-sm dark:text-white">界面显示</p>
+      <p class="mt-5 mb-1 font-medium text-sm dark:text-white">{{ t("panel.pureInterfaceDisplay") }}</p>
       <ul class="setting">
         <li>
-          <span class="dark:text-white">灰色模式</span>
+          <span class="dark:text-white">{{ t("panel.pureGreyModel") }}</span>
           <el-switch
             v-model="settings.greyVal"
             inline-prompt
@@ -377,7 +379,7 @@ onUnmounted(() => removeMatchMedia);
           />
         </li>
         <li>
-          <span class="dark:text-white">色弱模式</span>
+          <span class="dark:text-white">{{ t("panel.pureWeakModel") }}</span>
           <el-switch
             v-model="settings.weakVal"
             inline-prompt
@@ -387,7 +389,7 @@ onUnmounted(() => removeMatchMedia);
           />
         </li>
         <li>
-          <span class="dark:text-white">隐藏标签页</span>
+          <span class="dark:text-white">{{ t("panel.pureHiddenTags") }}</span>
           <el-switch
             v-model="settings.tabsVal"
             inline-prompt
@@ -397,7 +399,7 @@ onUnmounted(() => removeMatchMedia);
           />
         </li>
         <li>
-          <span class="dark:text-white">隐藏页脚</span>
+          <span class="dark:text-white">{{ t("panel.pureHiddenFooter") }}</span>
           <el-switch
             v-model="settings.hideFooter"
             inline-prompt
@@ -419,7 +421,7 @@ onUnmounted(() => removeMatchMedia);
           />
         </li>
         <li>
-          <span class="dark:text-white">页签持久化</span>
+          <span class="dark:text-white">{{ t("panel.pureMultiTagsCache") }}</span>
           <el-switch
             v-model="settings.multiTagsCache"
             inline-prompt

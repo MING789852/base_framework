@@ -120,7 +120,7 @@ public class TcFileApplyServiceImpl implements TcFileApplyService {
         if (effectiveTime==null){
             throw new CommonException("有效期为空，无法操作");
         }
-        List<Integer> applyStatusList = Arrays.stream(FileApplyStatusEnum.values()).map(FileApplyStatusEnum::getValue).collect(Collectors.toList());
+        List<Integer> applyStatusList = Arrays.stream(FileApplyStatusEnum.values()).map(FileApplyStatusEnum::getValue).toList();
         if (!applyStatusList.contains(applyStatus)){
             throw new CommonException("非法状态");
         }

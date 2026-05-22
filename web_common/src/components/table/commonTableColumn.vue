@@ -4,6 +4,7 @@ import TableFnClass from "@/class/TableFnClass";
 import ColumnTypeEnum from "@/enums/ColumnTypeEnum";
 import TableColumnValue from "@/components/table/tableColumnValue/tableColumnValue.vue";
 import {computed} from "vue";
+import i18nUtil from '@/utils/i18nUtil'
 
 interface Scope {
   row: any,
@@ -21,7 +22,7 @@ interface Props{
   size?:"" | "default" | "small" | "large",
   item: ColumnDefine,
   dictList: any,
-  dictTagMapping?: any,
+  dictTagMapping?: DictTagMapping,
   tableFn?:TableFnClass
 }
 const  props = withDefaults(defineProps<Props>(),{
@@ -87,7 +88,7 @@ const dictMapping = computed(()=>{
     <el-table-column v-if="standardColumnType()&&showColumn(item)"  :fixed="item.fixed"
                       :show-overflow-tooltip="!(item.tooltip===false)"
                       :header-align="getHeaderAlign(item)"
-                      :align="getAlign(item)" :label="item.label" :width="item.width"
+                      :align="getAlign(item)" :label="i18nUtil.getI18NLocaleValue(item.label,item.i18nLocale)" :width="item.width"
                       :min-width="item.minWidth" :prop="item.prop" :sortable="judgeSortable(item)">
       <template #header="headerItem">
         <el-tooltip
@@ -101,10 +102,7 @@ const dictMapping = computed(()=>{
               {{getToolTipContent({},item,item.prop,'header')}}
             </div>
           </template>
-          <div v-if="item.type === ColumnTypeEnum.LEVEL" class="bg-[#c0c0c3] text-white">
-            {{headerItem.column.label}}
-          </div>
-          <div v-else>
+          <div :class="item.type === ColumnTypeEnum.LEVEL?'bg-[#c0c0c3] text-white':''">
             {{headerItem.column.label}}
           </div>
         </el-tooltip>

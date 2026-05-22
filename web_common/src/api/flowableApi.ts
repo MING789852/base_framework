@@ -93,6 +93,10 @@ class Api implements ApiBase {
     deleteTaskVariable(processInstanceId,taskId, data){
         return http.post<any, HttpResult>('/flowable/deleteTaskVariable?taskId=' + taskId + '&processInstanceId=' + processInstanceId, {data: data})
     }
+
+    getProcessIdByBusiness (businessType,businessKey) {
+        return http.post<any, HttpResult>('/flowable/getProcessIdByBusiness?businessType=' + businessType+ '&businessKey=' + businessKey)
+    }
 }
 
 const api = new Api()

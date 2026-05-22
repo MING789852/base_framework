@@ -10,12 +10,13 @@ import com.xm.auth.domain.entity.TcRole;
 import com.xm.auth.domain.entity.TcUser;
 import com.xm.auth.domain.entity.TcUserRoleRel;
 import com.xm.auth.domain.vo.RoleRelUserVo;
+import com.xm.auth.domain.vo.UserRoleInfoVo;
 import com.xm.auth.domain.vo.UserRoleRelVo;
 import com.xm.auth.mapper.TcRoleMapper;
-import com.xm.auth.mapper.TcUserMapper;
 import com.xm.auth.mapper.TcUserRoleRelMapper;
 import com.xm.auth.service.TcUserRoleRelService;
 import com.xm.module.core.params.QueryData;
+import com.xm.util.auth.LoginQueryUtil;
 import com.xm.util.auth.UserInfoUtil;
 import com.xm.util.id.SnowIdUtil;
 import lombok.RequiredArgsConstructor;
@@ -35,36 +36,19 @@ public class TcUserRoleRelServiceImpl implements TcUserRoleRelService {
 
     private final TcUserRoleRelMapper userRoleRelMapper;
 
-    private final TcUserMapper userMapper;
 
     private final TcRoleMapper roleMapper;
 
-    @Override
-    public List<TcUserRoleRel> selectByUserId(String userId) {
-        if (StrUtil.isBlank(userId)){
-            return new ArrayList<>();
-        }
-        LambdaQueryWrapper<TcUserRoleRel> userRoleRelLambdaQueryWrapper=new LambdaQueryWrapper<>();
-        userRoleRelLambdaQueryWrapper.eq(TcUserRoleRel::getUserId,userId).eq(TcUserRoleRel::getJudgeEnable,1);
-        return userRoleRelMapper.selectList(userRoleRelLambdaQueryWrapper);
-    }
-
 
     @Override
-    public List<String> getRoleIdListByUser(String userId) {
+    public List<String> getRoleIdListByUser(List<String> userIdList) {
         List<String> roleList=new ArrayList<>();
-        if (StrUtil.isBlank(userId)){
-            return roleList;
-        }
-        TcUser tcUser = userMapper.selectById(userId);
-        if (tcUser==null){
-            return roleList;
-        }
-        if (StrUtil.isBlank(tcUser.getId())){
+        if (CollectionUtil.isEmpty(userIdList)){
             return roleList;
         }
         LambdaQueryWrapper<TcUserRoleRel> userRoleRelLambdaQueryWrapper=new LambdaQueryWrapper<>();
-        userRoleRelLambdaQueryWrapper.eq(TcUserRoleRel::getJudgeEnable,1).eq(TcUserRoleRel::getUserId,tcUser.getId());
+        userRoleRelLambdaQueryWrapper.eq(TcUserRoleRel::getJudgeEnable,1).
+                in(TcUserRoleRel::getUserId,userIdList);
         List<TcUserRoleRel> userRoleRelList=userRoleRelMapper.selectList(userRoleRelLambdaQueryWrapper);
         if (CollectionUtil.isEmpty(userRoleRelList)){
             return new ArrayList<>();
@@ -73,18 +57,16 @@ public class TcUserRoleRelServiceImpl implements TcUserRoleRelService {
     }
 
     @Override
-    public List<TcRole> getRoleListByUser(String userId) {
-        List<String> roleIdListByUser = getRoleIdListByUser(userId);
-        if (CollectionUtil.isEmpty(roleIdListByUser)){
-            return new ArrayList<>();
-        }else {
-            if (CollectionUtil.isEmpty(roleIdListByUser)){
-                return new ArrayList<>();
-            }
-            LambdaQueryWrapper<TcRole> lambdaQueryWrapper=new LambdaQueryWrapper<>();
-            lambdaQueryWrapper.in(TcRole::getId,roleIdListByUser);
-            return roleMapper.selectList(lambdaQueryWrapper);
+    public UserRoleInfoVo getUserRoleInfo(String userId) {
+        UserRoleInfoVo userRoleInfoVo = new UserRoleInfoVo();
+        if (StrUtil.isBlank(userId)){
+            return userRoleInfoVo;
         }
+        List<TcRole> deptRoleListByUser = LoginQueryUtil.getDeptRoleListByUser(userId);
+        List<TcRole> userRoleListByUser = LoginQueryUtil.getUserRoleListByUser(userId);
+        userRoleInfoVo.setDeptRoleList(deptRoleListByUser);
+        userRoleInfoVo.setUserRoleList(userRoleListByUser);
+        return userRoleInfoVo;
     }
 
     @Override
@@ -118,14 +100,22 @@ public class TcUserRoleRelServiceImpl implements TcUserRoleRelService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public String roleAddUserByRoleCode(String roleCode, List<String> userIdList) {
+    public void userAddRoleByRoleCode(List<String> userIdList,List<String> roleCodeList) {
         LambdaQueryWrapper<TcRole> roleLambdaQueryWrapper=new LambdaQueryWrapper<>();
-        roleLambdaQueryWrapper.eq(TcRole::getRoleCode,roleCode);
-        TcRole tcRole = roleMapper.selectOne(roleLambdaQueryWrapper);
-        if (tcRole==null){
-            throw new CommonException("角色编码不存在");
+        roleLambdaQueryWrapper.in(TcRole::getRoleCode,roleCodeList);
+        List<TcRole> roleList = roleMapper.selectList(roleLambdaQueryWrapper);
+        if (CollectionUtil.isEmpty(roleList)){
+            log.error("[根据角色编码添加用户]角色编码不存在,不处理");
+            return;
         }
-        return roleAddUser(tcRole.getId(),userIdList);
+        if (CollectionUtil.isEmpty(userIdList)){
+            log.error("[根据角色编码添加用户]用户ID不存在,不处理");
+            return;
+        }
+        List<String> roleIdList = roleList.stream().map(TcRole::getId).toList();
+        for (String roleId:roleIdList){
+            roleAddUser(roleId,userIdList);
+        }
     }
 
 
@@ -136,7 +126,7 @@ public class TcUserRoleRelServiceImpl implements TcUserRoleRelService {
         if (StrUtil.isBlank(userId)){
             throw new CommonException("用户id为空");
         }
-        TcUser tcUser = userMapper.selectById(userId);
+        TcUser tcUser = UserInfoUtil.getUserById(userId);
         if (tcUser==null){
             throw new CommonException("用户数据为空");
         }
@@ -170,11 +160,7 @@ public class TcUserRoleRelServiceImpl implements TcUserRoleRelService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public String unRelUserAndRoleAll(String roleId, QueryData<RoleRelUserVo> queryData) {
-        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrToken();
-        if (currentLoginUserBySession==null){
-            throw new CommonException("未登录，无权限操作");
-        }
+    public String deleteRelUserAndRoleAll(String roleId, QueryData<RoleRelUserVo> queryData) {
         QueryWrapper<RoleRelUserVo> wrapper = queryData.generateQueryWrapperDisUnderlineCase();
         List<RoleRelUserVo> userAndDeptVos = roleMapper.selectUserByRoleId(roleId, wrapper,null);
         if (CollectionUtil.isNotEmpty(userAndDeptVos)){
@@ -188,12 +174,13 @@ public class TcUserRoleRelServiceImpl implements TcUserRoleRelService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public String unRelUserAndRole(String roleId, String userId) {
-        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrToken();
-        if (currentLoginUserBySession==null){
-            throw new CommonException("未登录，无权限操作");
+    public String deleteRelUserAndRole(String roleId, String userId) {
+        if (StrUtil.isBlank(roleId)){
+            throw new CommonException("角色id为空");
         }
-
+        if (StrUtil.isBlank(userId)){
+            throw new CommonException("用户id为空");
+        }
         LambdaQueryWrapper<TcUserRoleRel> userRoleRelLambdaQueryWrapper=new LambdaQueryWrapper<>();
         userRoleRelLambdaQueryWrapper.eq(TcUserRoleRel::getRoleId,roleId).eq(TcUserRoleRel::getUserId,userId);
         userRoleRelMapper.delete(userRoleRelLambdaQueryWrapper);
@@ -202,7 +189,7 @@ public class TcUserRoleRelServiceImpl implements TcUserRoleRelService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void unRelByRoleIdList(List<String> roleIdList) {
+    public void deleteRelByRoleIdList(List<String> roleIdList) {
         if (CollectionUtil.isEmpty(roleIdList)){
             return;
         }
@@ -213,7 +200,7 @@ public class TcUserRoleRelServiceImpl implements TcUserRoleRelService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public int unRelByUserIdList(List<String> userIdList) {
+    public int deleteRelByUserIdList(List<String> userIdList) {
         if (CollectionUtil.isEmpty(userIdList)){
             return 0;
         }

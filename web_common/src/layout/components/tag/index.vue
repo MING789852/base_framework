@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { $t } from "@/plugins/i18n";
 import { emitter } from "@/utils/mitt";
-import { RouteConfigs } from "../../types";
+import {menuType, RouteConfigs} from "../../types";
 import { useTags } from "../../hooks/useTag";
 import { routerArrays } from "@/layout/types";
 import { useFullscreen, onClickOutside } from "@vueuse/core";
@@ -21,6 +21,7 @@ import Fullscreen from "@iconify-icons/ri/fullscreen-fill";
 import ArrowDown from "@iconify-icons/ri/arrow-down-s-line";
 import ArrowRightSLine from "@iconify-icons/ri/arrow-right-s-line";
 import ArrowLeftSLine from "@iconify-icons/ri/arrow-left-s-line";
+import i18nUtil from "@/utils/i18nUtil";
 
 const {
   Close,
@@ -334,10 +335,10 @@ function onClickDrop(key, item, selectRoute?: RouteConfigs) {
       setTimeout(() => {
         if (isFullscreen.value) {
           tagsViews[6].icon = ExitFullscreen;
-          tagsViews[6].text = $t("buttons.hswholeExitFullScreen");
+          tagsViews[6].text = $t("buttons.pureWholeExitFullScreen");
         } else {
           tagsViews[6].icon = Fullscreen;
-          tagsViews[6].text = $t("buttons.hswholeFullScreen");
+          tagsViews[6].text = $t("buttons.pureWholeFullScreen");
         }
       }, 100);
       break;
@@ -347,10 +348,10 @@ function onClickDrop(key, item, selectRoute?: RouteConfigs) {
       setTimeout(() => {
         if (pureSetting.hiddenSideBar) {
           tagsViews[7].icon = ExitFullscreen;
-          tagsViews[7].text = $t("buttons.hscontentExitFullScreen");
+          tagsViews[7].text = $t("buttons.pureContentExitFullScreen");
         } else {
           tagsViews[7].icon = Fullscreen;
-          tagsViews[7].text = $t("buttons.hscontentFullScreen");
+          tagsViews[7].text = $t("buttons.pureContentFullScreen");
         }
       }, 100);
       break;
@@ -513,7 +514,7 @@ watch(route, () => {
 
 watch(isFullscreen, () => {
   tagsViews[6].icon = Fullscreen;
-  tagsViews[6].text = $t("buttons.hswholeFullScreen");
+  tagsViews[6].text = $t("buttons.pureWholeFullScreen");
 });
 
 onMounted(() => {
@@ -551,6 +552,11 @@ onBeforeUnmount(() => {
   emitter.off("tagViewsShowModel");
   emitter.off("changLayoutRoute");
 });
+
+const getTitle = (item: menuType)=>{
+  let title =i18nUtil.getI18NLocaleValue(item.meta.title,item?.meta?.i18nLocale??{})
+  return transformI18n(title)
+}
 </script>
 
 <template>
@@ -577,7 +583,7 @@ onBeforeUnmount(() => {
           <span
             class="tag-title dark:!text-text_color_primary dark:hover:!text-primary"
           >
-            {{ transformI18n(item.meta.title) }}
+            {{ getTitle(item) }}
           </span>
           <span
             v-if="

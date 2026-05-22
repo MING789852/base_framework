@@ -3,6 +3,7 @@ import {onMounted, ref} from "vue";
 import CommonTableColumn from "@/components/table/commonTableColumn.vue";
 import ColumnTypeEnum from "@/enums/ColumnTypeEnum";
 import {isNullOrUnDef} from "@pureadmin/utils";
+import i18nUtil from '@/utils/i18nUtil'
 
 interface Prop {
   columns: ColumnDefine[],
@@ -25,8 +26,8 @@ interface DisplayData{
 
 const data = ref<DisplayData[]>([])
 const columns = ref<Array<ColumnDefine>>([
-  {prop: "name", label: "名称", type: ColumnTypeEnum.COMMON_OVER},
-  {prop: "value", label: "值", type: ColumnTypeEnum.COMMON_OVER}
+  {prop: "name", label: i18nUtil.getI18NLocaleValue("名称",{en:'Name'}), type: ColumnTypeEnum.COMMON_OVER},
+  {prop: "value", label: i18nUtil.getI18NLocaleValue("值",{en:'Value'}), type: ColumnTypeEnum.COMMON_OVER}
 ]);
 const getValueByDic=(row:any,prop:string)=>{
   let dict = props.dictMapping[prop]
@@ -47,11 +48,11 @@ onMounted(()=>{
   if (props.columns.length!=0){
     props.columns.forEach((column) => {
       if (column.type === ColumnTypeEnum.COMMON){
-        dataList.push({name: column.label, value: props.row[column.prop]})
+        dataList.push({name: i18nUtil.getI18NLocaleValue(column.label,column.i18nLocale), value: props.row[column.prop]})
       }else if ([ColumnTypeEnum.DICT_COMMON,ColumnTypeEnum.DICT_TAG,ColumnTypeEnum.MULTIPLE_DICT_COMMON,
         ColumnTypeEnum.OPTION ,ColumnTypeEnum.MULTIPLE_OPTION,ColumnTypeEnum.OPTION_WITH_CREATE,
         ColumnTypeEnum.EDIT_OPTION,ColumnTypeEnum.EDIT_MULTIPLE_OPTION].includes(column.type as ColumnTypeEnum)){
-        dataList.push({name: column.label, value: getValueByDic(props.row,column.prop)})
+        dataList.push({name: i18nUtil.getI18NLocaleValue(column.label,column.i18nLocale), value: getValueByDic(props.row,column.prop)})
       }
     })
     data.value = dataList
@@ -65,7 +66,7 @@ onMounted(()=>{
   <el-drawer v-model="show" :size="drawerSize" append-to-body>
     <template #header>
       <div class="flex justify-between items-center">
-        <div style="font-size: 18px;font-weight: bolder;color: black">行数据竖直展示</div>
+        <div style="font-size: 18px;font-weight: bolder;color: black">{{i18nUtil.getI18NLocaleValue('行数据竖直展示',{en:'Display row data vertically'})}}</div>
       </div>
     </template>
     <el-table

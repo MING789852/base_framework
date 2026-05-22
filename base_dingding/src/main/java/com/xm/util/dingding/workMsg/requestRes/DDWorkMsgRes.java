@@ -6,8 +6,11 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @Data
 public class DDWorkMsgRes {
-    private int errcode;
-    private long task_id;
+    private boolean result;
+
+    //0 成功
+    private String errcode;
+    private String task_id;
     private String request_id;
     private String errmsg;
 }

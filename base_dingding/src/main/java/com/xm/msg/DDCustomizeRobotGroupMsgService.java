@@ -76,7 +76,7 @@ public class DDCustomizeRobotGroupMsgService implements MsgService {
             List<DDSendRobotToGroupMsgRes> ddSendRobotToGroupMsgRes = DingDingRobotUtil
                     .sendCustomizeRobotToGroupSampleActionCardMsg(title, content, Collections.singletonList(robotSendToGroupTarget), jumpUrl);
             if (CollectionUtil.isNotEmpty(ddSendRobotToGroupMsgRes)){
-                DDSendRobotToGroupMsgRes res = ddSendRobotToGroupMsgRes.get(0);
+                DDSendRobotToGroupMsgRes res = ddSendRobotToGroupMsgRes.getFirst();
                 if ("0".equals(res.getErrcode())){
                     Map<String,Object> request=new HashMap<>();
                     request.put("title",title);

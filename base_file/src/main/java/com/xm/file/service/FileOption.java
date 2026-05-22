@@ -5,28 +5,37 @@ import com.xm.file.domain.dto.TcFileWithInputStream;
 import com.xm.file.domain.dto.UploadFileWithStream;
 import com.xm.file.domain.entity.TcFile;
 import com.xm.file.domain.params.*;
-import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.http.HttpServletResponse;
+import com.xm.file.enums.FilePermissionEnum;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.Map;
 
 public interface FileOption {
-    List<TcFile> uploadBatchByUploadFileWithStream(List<UploadFileWithStream> fileWithStreamList);
 
     TcFile uploadByUploadFileWithStream(UploadFileWithStream uploadFileWithStream);
 
     List<TcFileWithInputStream> readFileInputStreamByIdList(List<String> idList);
 
+    List<TcFileWithInputStream> readPermissionFileInputStreamByIdList(List<String> idList,FilePermissionEnum permission);
+
     List<TcFileWithByteArray> readFileByteArrayByIdList(List<String> idList);
+
+    List<TcFileWithByteArray> readPermissionFileByteArrayByIdList(List<String> idList,FilePermissionEnum permission);
 
     TcFileWithByteArray readFileByteArrayById(String id);
 
-    TcFile deleteFile(String id);
+    TcFileWithByteArray readPermissionFileByteArrayById(String id,FilePermissionEnum permission);
 
+    TcFileWithInputStream readFileInputStreamById(String id);
+
+    TcFile deleteFile(String id);
 
     TcFile realDeleteFile(String id);
 
+    void viewPermissionFile(String id,FilePermissionEnum permission, HttpServletResponse response);
+
+    void downloadPermissionFile(String id, FilePermissionEnum permission, HttpServletResponse response);
 
     void viewFile(String id, HttpServletResponse response);
 
@@ -34,9 +43,7 @@ public interface FileOption {
 
     void downloadFile(String id, HttpServletResponse response);
 
-
     Map<String, TcFile> getIdAndFileMapping(List<String> idList);
-
 
     List<TcFile> getFileInfoByIdList(List<String> idList);
 

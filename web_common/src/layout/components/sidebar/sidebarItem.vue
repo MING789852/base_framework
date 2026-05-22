@@ -21,6 +21,7 @@ import ArrowUp from "@iconify-icons/ep/arrow-up-bold";
 import EpArrowDown from "@iconify-icons/ep/arrow-down-bold";
 import ArrowLeft from "@iconify-icons/ep/arrow-left-bold";
 import ArrowRight from "@iconify-icons/ep/arrow-right-bold";
+import i18nUtil from "@/utils/i18nUtil";
 
 const attrs = useAttrs();
 const { layout, isCollapse, tooltipEffect, getDivStyle } = useNav();
@@ -103,6 +104,11 @@ function resolvePath(routePath) {
     return path.posix.resolve(props.basePath, routePath);
   }
 }
+
+const getTitle = (item: menuType)=>{
+  let title =i18nUtil.getI18NLocaleValue(item.meta.title,item?.meta?.i18nLocale??{})
+  return transformI18n(title)
+}
 </script>
 
 <template>
@@ -147,7 +153,7 @@ function resolvePath(routePath) {
         truncated
         class="!px-4 !text-inherit"
       >
-        {{ transformI18n(onlyOneChild.meta.title) }}
+        {{ getTitle(onlyOneChild) }}
       </el-text>
 
       <template #title>
@@ -159,7 +165,7 @@ function resolvePath(routePath) {
             }"
             class="!text-inherit"
           >
-            {{ transformI18n(onlyOneChild.meta.title) }}
+            {{ getTitle(onlyOneChild) }}
           </ReText>
           <extraIcon :extraIcon="onlyOneChild.meta.extraIcon" />
         </div>
@@ -227,7 +233,7 @@ function resolvePath(routePath) {
             props.item.parentId === null
         }"
       >
-        {{ transformI18n(props.item.meta.title) }}
+        {{ getTitle(props.item) }}
       </ReText>
       <extraIcon v-if="!isCollapse" :extraIcon="props.item.meta.extraIcon" />
     </template>

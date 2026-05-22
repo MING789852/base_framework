@@ -1,7 +1,7 @@
 <script setup lang="ts">
 
 import QueryTypeEnum from "@/enums/QueryTypeEnum";
-import {CSSProperties} from "vue";
+import {CSSProperties, ref} from "vue";
 
 
 interface Props {
@@ -9,13 +9,15 @@ interface Props {
   size?: 'large' | 'default' | 'small',
   dictMapping?: any,
   queryInHeaderWithCondition?: boolean,
-  getStyle?: (item:ColumnDefine) => CSSProperties
+  getStyle?: (item:ColumnDefine) => CSSProperties,
+  queryAction?: QueryAction
 }
 const  props= withDefaults(defineProps<Props>(),{
   size: ()=>'default',
   dictMapping: ()=>({}),
   queryInHeaderWithCondition: ()=> false,
-  getStyle: ()=> ({})
+  getStyle: ()=> ({}),
+  queryAction: ()=>({})
 })
 const query = defineModel<QueryDefine>('query', {required:false})
 const clearOption = (prop) => {
@@ -24,6 +26,17 @@ const clearOption = (prop) => {
 const getProp = (columnDefine:ColumnDefine) => {
   return props.queryInHeaderWithCondition?columnDefine.prop+'_$_'+columnDefine.queryCondition:columnDefine.prop
 }
+
+const judgeRemoteFn = (row:any,prop:string)=>{
+  return props.queryAction?.optionAction?.judgeRemoteFn?.(row,prop)??false
+}
+const remoteOptionLoading = ref(false)
+const remoteFn = (row:any,prop:string,query:string)=>{
+  props.queryAction?.optionAction?.remoteFn?.(row,prop,query,remoteOptionLoading)
+}
+const optionChangeFn = (row:any,prop:string,val:any)=>{
+  props.queryAction?.optionAction?.optionChangeFn?.(row,prop,val)
+}
 </script>
 
 <template>
@@ -31,9 +44,15 @@ const getProp = (columnDefine:ColumnDefine) => {
     <template v-if="item.queryType === QueryTypeEnum.INPUT">
       <el-input v-model="query.queryParams[getProp(item)]" :style="getStyle(item)" :size="size"/>
     </template>
-    <template v-else-if="item.queryType === QueryTypeEnum.OPTION">
-      <el-select v-model="query.queryParams[getProp(item)]" :style="getStyle(item)" :size="size"
-                 filterable placeholder="请选择" clearable @clear="clearOption(item.prop)">
+    <template v-else-if="[QueryTypeEnum.OPTION,QueryTypeEnum.MULTIPLE_OPTION].includes(item.queryType)">
+      <el-select v-model="query.queryParams[getProp(item)]" :style="getStyle(item)" :size="size" collapse-tags
+                 :multiple="item.queryType === QueryTypeEnum.MULTIPLE_OPTION"
+                 filterable :placeholder="$t('placeholder.select')" clearable
+                 @clear="clearOption(item.prop)"
+                 :loading="remoteOptionLoading"
+                 :remote="judgeRemoteFn(query.queryParams,getProp(item))"
+                 :remote-method="val=> remoteFn(query.queryParams,getProp(item),val)"
+                 @change="val=>optionChangeFn(query.queryParams.row,getProp(item),val)">
         <el-option
             v-for="(value,key) in dictMapping[item.prop]"
             :key="key"
@@ -45,18 +64,18 @@ const getProp = (columnDefine:ColumnDefine) => {
     <template v-else-if="item.queryType === QueryTypeEnum.OPTION_LIKE">
       <el-select v-model="query.queryParams[getProp(item)]" :style="getStyle(item)" :size="size" multiple
                  collapse-tags-tooltip collapse-tags default-first-option :reserve-keyword="false"
-                 filterable allow-create placeholder="多项模糊查询" clearable @clear="clearOption(item.prop)"/>
+                 filterable allow-create :placeholder="$t('placeholder.select')" clearable @clear="clearOption(item.prop)"/>
     </template>
-    <template v-else-if="item.queryType === QueryTypeEnum.MULTIPLE_OPTION">
-      <el-select v-model="query.queryParams[getProp(item)]" :style="getStyle(item)" :size="size" collapse-tags multiple
-                 filterable placeholder="请选择" clearable @clear="clearOption(item.prop)">
-        <el-option
-            v-for="(value,key) in dictMapping[item.prop]"
-            :key="key"
-            :label="value"
-            :value="key"
-        />
-      </el-select>
+    <template v-else-if="item.queryType === QueryTypeEnum.DATE_TIME_RANGE">
+      <el-date-picker
+          v-model="query.queryParams[getProp(item)]"
+          :style="getStyle(item)"
+          clearable
+          :size="size"
+          type="datetimerange"
+          value-format="YYYY-MM-DD HH:mm:ss"
+          range-separator="-"
+      />
     </template>
     <template v-else-if="item.queryType === QueryTypeEnum.DATE_RANGE">
       <el-date-picker
@@ -66,9 +85,7 @@ const getProp = (columnDefine:ColumnDefine) => {
           :size="size"
           type="daterange"
           value-format="YYYY-MM-DD HH:mm:ss"
-          range-separator="至"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
+          range-separator="-"
       />
     </template>
     <template v-else-if="item.queryType === QueryTypeEnum.MONTH_RANGE">
@@ -79,9 +96,7 @@ const getProp = (columnDefine:ColumnDefine) => {
           :size="size"
           type="monthrange"
           value-format="YYYY-MM-DD HH:mm:ss"
-          range-separator="至"
-          start-placeholder="开始月份"
-          end-placeholder="结束月份"
+          range-separator="-"
       />
     </template>
     <template v-else-if="item.queryType === QueryTypeEnum.MONTH">
@@ -91,6 +106,16 @@ const getProp = (columnDefine:ColumnDefine) => {
           :size="size"
           class="date"
           type="month"
+          value-format="YYYY-MM-DD HH:mm:ss"
+      />
+    </template>
+    <template v-else-if="item.queryType === QueryTypeEnum.WEEK">
+      <el-date-picker
+          v-model="query.queryParams[getProp(item)]"
+          :style="getStyle(item)"
+          :size="size"
+          class="date"
+          type="week"
           value-format="YYYY-MM-DD HH:mm:ss"
       />
     </template>

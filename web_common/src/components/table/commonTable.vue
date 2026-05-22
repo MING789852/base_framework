@@ -11,7 +11,12 @@ import FormFnClass from "@/class/FormFnClass";
 import {useElementSize} from "@vueuse/core";
 import ActualTable from "@/components/table/actualTable/actualTable.vue";
 import QueryPage from "@/components/QueryPage/QueryPage.vue";
+import {showContextMenu} from "@/utils/contextMenu/ContextMenuManager";
+import ColumnConfig from "@/components/ColumnConfig/ColumnConfig.vue";
+import {cloneDeep} from "@pureadmin/utils";
+import {useI18n} from 'vue-i18n'
 
+const { t } = useI18n();
 
 const props = withDefaults(defineProps<CommonTableProp>(), {
   version: () => 'v1',
@@ -27,9 +32,7 @@ const props = withDefaults(defineProps<CommonTableProp>(), {
   // action: 操作表  report: 查询报表
   tableType: () => 'action',
   // 默认统计值
-  summaryDefault: () => {
-    return {0: '合计'}
-  },
+  summaryDefault: () => ({}),
   // 忽略统字段
   ignoreSummaryPropList: () => [],
   // 行尾统计方法
@@ -80,8 +83,6 @@ const props = withDefaults(defineProps<CommonTableProp>(), {
   queryColumns: () => [],
   //查询组件是否显示在表头
   queryInHeader: () => true,
-  //列定义
-  columns: () => [],
   //字典表
   dictList: () => {
     return {}
@@ -104,6 +105,8 @@ const props = withDefaults(defineProps<CommonTableProp>(), {
   },
   rowColumnSpanAutoZero: () => false
 })
+
+const columns = defineModel<ColumnDefine[]>('columns', {required: false, default: []})
 //有文件字段时必传
 const uploadMap = defineModel<Map<String, File>>('uploadMap', {required: false, default: new Map<String, File>()})
 const deleteFileIdList = defineModel<string[]>('deleteFileIdList', {required: false, default: []})
@@ -166,7 +169,8 @@ const {
   uploadMap,
   deleteFileIdList,
   loading,
-  isAdd
+  isAdd,
+  columns
 })
 onMounted(() => {
   initQuery()
@@ -195,6 +199,42 @@ defineExpose({
 
 const tableContainer =useTemplateRef('tableContainer')
 const { width: tableWidth, height: tableHeight } = useElementSize(tableContainer)
+
+
+//列配置
+const columnConfigFlag= ref(false)
+const defaultColumns = cloneDeep(columns.value)
+const getColumnConfigGroupName = () => {
+  return props.tableFn?.columnConfig?.groupName
+}
+const getColumnConfigSaveDataBase = () => {
+  return props.tableFn?.columnConfig?.saveDataBase??true
+}
+const saveColumnConfigFn = (columnList: ColumnDefine[]) =>{
+  let saveConfigFn = props.tableFn?.columnConfig?.saveConfigFn
+  if (isNullOrUnDef(saveConfigFn)){
+    columns.value = columnList
+  }else {
+    saveConfigFn(columnList)
+  }
+}
+const getColumnConfigGlobal = () => {
+  return props.tableFn?.columnConfig?.global??false
+}
+const showColumnConfig = () => {
+  return props.tableFn?.columnConfig?.show??false
+}
+const handleContextmenu = (event: MouseEvent)=>{
+  if (showColumnConfig()){
+    showContextMenu(
+        [
+          { name: '列配置', action: () => columnConfigFlag.value = true }
+        ],
+        event.clientX,
+        event.clientY
+    )
+  }
+}
 </script>
 
 <template>
@@ -206,7 +246,7 @@ const { width: tableWidth, height: tableHeight } = useElementSize(tableContainer
             <div class="flex flex-row gap-3 content-center flex-wrap">
               <template v-if="queryInHeader">
                 <QueryInputHeader v-model:query="query" :query-columns="queryColumns"
-                                  :dict-mapping="dictList"
+                                  :dict-mapping="dictList" :query-action="tableFn.queryAction"
                                   :query-in-header-with-condition="queryInHeaderWithCondition"/>
               </template>
               <slot name="button_start"/>
@@ -215,49 +255,49 @@ const { width: tableWidth, height: tableHeight } = useElementSize(tableContainer
                   <template #icon>
                     <IconifyIconOnline icon="material-symbols:search-rounded" />
                   </template>
-                  查询
+                  {{$t('commonButtons.queryFn')}}
                 </el-button>
                 <el-button v-show="tableButtonComputed.initQueryFn" class="font-bold" size="small" type="primary" @click="initQuery">
                   <template #icon>
                     <IconifyIconOnline icon="material-symbols:refresh" />
                   </template>
-                  清空查询条件
+                  {{$t('commonButtons.initQueryFn')}}
                 </el-button>
                 <el-button v-show="tableButtonComputed.addFn" class="font-bold" size="small" type="primary" @click="addFn">
                   <template #icon>
                     <IconifyIconOnline icon="material-symbols:add" />
                   </template>
-                  新增
+                  {{$t('commonButtons.addFn')}}
                 </el-button>
                 <el-button v-if="saveOrUpdateType === 'onRow'" v-show="tableButtonComputed.saveFn" class="font-bold" size="small" type="primary" @click="saveFn">
                   <template #icon>
                     <IconifyIconOnline icon="material-symbols:save" />
                   </template>
-                  保存
+                  {{$t('commonButtons.saveFn')}}
                 </el-button>
                 <el-button v-if="saveOrUpdateType === 'onDialog'" v-show="tableButtonComputed.editFn" class="font-bold" size="small" type="primary" @click="editFn">
                   <template #icon>
                     <IconifyIconOnline icon="material-symbols:edit" />
                   </template>
-                  修改
+                  {{$t('commonButtons.editFn')}}
                 </el-button>
                 <el-button v-show="tableButtonComputed.deleteFn" class="font-bold" size="small" type="primary" @click="deleteFn">
                   <template #icon>
                     <IconifyIconOnline icon="material-symbols:delete" />
                   </template>
-                  删除
+                  {{$t('commonButtons.deleteFn')}}
                 </el-button>
                 <el-button v-show="tableButtonComputed.refreshFn" class="font-bold" size="small" type="primary" @click="refreshFn">
                   <template #icon>
                     <IconifyIconOnline icon="material-symbols:refresh" />
                   </template>
-                  刷新
+                  {{$t('commonButtons.refreshFn')}}
                 </el-button>
                 <el-button v-show="tableButtonComputed.exportExcelFn" class="font-bold" size="small" type="primary" @click="exportExcelFn">
                   <template #icon>
                     <IconifyIconOnline icon="material-symbols:download" />
                   </template>
-                  导出excel
+                  {{$t('commonButtons.exportExcelFn')}}
                 </el-button>
                 <el-button v-show="tableButtonComputed.fullscreenFn" class="font-bold" size="small" type="primary" @click="fullscreenFn">
                   <template #icon>
@@ -288,6 +328,7 @@ const { width: tableWidth, height: tableHeight } = useElementSize(tableContainer
             v-model:delete-file-id-list="deleteFileIdList"
         />
         <actual-table
+            @contextmenu.prevent="handleContextmenu"
             v-if="version==='v1'"
             v-bind="props"
             :height="tableHeightFitContent?'fit-content':'100%'"
@@ -315,6 +356,12 @@ const { width: tableWidth, height: tableHeight } = useElementSize(tableContainer
         </actual-table>
       </flex-full-scroll-container>
       <slot name="dialog"/>
+
+      <ColumnConfig v-if="showColumnConfig()" ref="columnConfigRef" v-model:show-flag="columnConfigFlag"
+                    v-model:columns="columns" :group-name="getColumnConfigGroupName()"
+                    :default-columns="defaultColumns"
+                    :save-data-base="getColumnConfigSaveDataBase()" @save="saveColumnConfigFn" :sortable-edit="true"
+                    :init-load-data-base="false" :global="getColumnConfigGlobal()"/>
     </template>
 
     <template #footer>
@@ -326,6 +373,7 @@ const { width: tableWidth, height: tableHeight } = useElementSize(tableContainer
           :layout="pageLayoutComputed"
           :page-size-change-list="pageSizeChangeList"
           :background="false"
+          :table-fn="tableFn"
           :get-data="getData"
           />
         </div>

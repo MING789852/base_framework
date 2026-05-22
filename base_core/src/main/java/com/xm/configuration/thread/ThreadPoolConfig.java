@@ -22,8 +22,6 @@ public class ThreadPoolConfig implements AsyncConfigurer {
 
     /**
      * 线程池配置
-     *
-     * @return
      */
     @Bean("xmTaskExecutor")
     @Override

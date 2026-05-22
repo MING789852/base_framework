@@ -10,7 +10,6 @@ import com.xm.auth.domain.entity.*;
 import com.xm.auth.mapper.TcRoleRouterActionRelMapper;
 import com.xm.auth.mapper.TcRouterActionMapper;
 import com.xm.auth.service.TcRouterActionService;
-import com.xm.auth.service.TcUserRoleRelService;
 import com.xm.util.auth.UserInfoUtil;
 import com.xm.util.id.SnowIdUtil;
 import com.xm.util.valid.ValidationUtils;
@@ -19,10 +18,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Date;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -33,8 +29,6 @@ public class TcRouterActionServiceImpl implements TcRouterActionService {
     private final TcRouterActionMapper routerActionMapper;
 
     private final TcRoleRouterActionRelMapper roleRouterActionRelMapper;
-
-    private final TcUserRoleRelService userRoleRelService;
 
 
     @Override
@@ -53,10 +47,7 @@ public class TcRouterActionServiceImpl implements TcRouterActionService {
     @Transactional(rollbackFor = Exception.class)
     public String saveRouterActionData(RouterActionSaveDataDto saveDto) {
         Date now = new Date();
-        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrToken();
-        if (currentLoginUserBySession==null){
-            throw new CommonException("未登录，无权限操作");
-        }
+        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrTokenNotNull();
         TcRouter router = saveDto.getRouter();
         if (router==null){
             throw new CommonException("Router为空");
@@ -111,10 +102,7 @@ public class TcRouterActionServiceImpl implements TcRouterActionService {
     @Transactional(rollbackFor = Exception.class)
     public String saveRouterActionRef(RouterActionSaveRefDto saveRefDto) {
         Date now = new Date();
-        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrToken();
-        if (currentLoginUserBySession==null){
-            throw new CommonException("未登录，无权限操作");
-        }
+        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrTokenNotNull();
         TcRole role = saveRefDto.getRole();
         if (role==null||StrUtil.isBlank(role.getId())){
             throw new CommonException("角色为空");
@@ -160,18 +148,6 @@ public class TcRouterActionServiceImpl implements TcRouterActionService {
     }
 
     @Override
-    public List<TcRouterAction> getRouterActionByUser(String userId, List<String> routerIdList) {
-        if (StrUtil.isBlank(userId)){
-            throw new CommonException("用户ID为空");
-        }
-        List<TcRole> roleListByUser = userRoleRelService.getRoleListByUser(userId);
-        if (CollectionUtil.isEmpty(roleListByUser)){
-            return new ArrayList<>();
-        }
-        return getRouterActionByRoleAndRouter(roleListByUser.stream().map(TcRole::getId).collect(Collectors.toList()),routerIdList);
-    }
-
-    @Override
     public List<TcRouterAction> getRouterActionByRoleAndRouter(List<String> roleIdList, List<String> routerIdList) {
         if (CollectionUtil.isEmpty(roleIdList)){
             return new ArrayList<>();
@@ -179,7 +155,12 @@ public class TcRouterActionServiceImpl implements TcRouterActionService {
         if (CollectionUtil.isEmpty(routerIdList)){
             return new ArrayList<>();
         }
-        List<TcRoleRouterActionRel> refByRoleAndRouter = getRefByRoleAndRouter(roleIdList, routerIdList);
+        LambdaQueryWrapper<TcRoleRouterActionRel> relLambdaQueryWrapper=new LambdaQueryWrapper<>();
+        relLambdaQueryWrapper
+                .in(TcRoleRouterActionRel::getRouterId,routerIdList)
+                .in(TcRoleRouterActionRel::getRoleId,roleIdList)
+                .eq(TcRoleRouterActionRel::getJudgeEnable,1);
+        List<TcRoleRouterActionRel> refByRoleAndRouter = roleRouterActionRelMapper.selectList(relLambdaQueryWrapper);
         if (CollectionUtil.isEmpty(refByRoleAndRouter)){
             return new ArrayList<>();
         }
@@ -189,25 +170,6 @@ public class TcRouterActionServiceImpl implements TcRouterActionService {
                 .in(TcRouterAction::getId,routerActionIdList)
                 .eq(TcRouterAction::getJudgeEnable,1);
         return routerActionMapper.selectList(lambdaQueryWrapper);
-    }
-
-    @Override
-    public List<TcRouterAction> getRouterActionDataByIdList(List<String> idList) {
-        LambdaQueryWrapper<TcRouterAction> routerActionLambdaQueryWrapper=new LambdaQueryWrapper<>();
-        routerActionLambdaQueryWrapper
-                .in(TcRouterAction::getId,idList)
-                .eq(TcRouterAction::getJudgeEnable,1);
-        return routerActionMapper.selectList(routerActionLambdaQueryWrapper);
-    }
-
-    @Override
-    public List<TcRoleRouterActionRel> getRefByRoleAndRouter(List<String> roleIdList, List<String> routerIdList) {
-        LambdaQueryWrapper<TcRoleRouterActionRel> relLambdaQueryWrapper=new LambdaQueryWrapper<>();
-        relLambdaQueryWrapper
-                .in(TcRoleRouterActionRel::getRouterId,routerIdList)
-                .in(TcRoleRouterActionRel::getRoleId,roleIdList)
-                .eq(TcRoleRouterActionRel::getJudgeEnable,1);
-        return roleRouterActionRelMapper.selectList(relLambdaQueryWrapper);
     }
 
     @Override

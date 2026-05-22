@@ -1,13 +1,18 @@
 package com.xm.form.domain.entity;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Date;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.Size;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.Data;
+import lombok.ToString;
 
 /**
  * 表单实例动态字段
  */
+@Data
+@ToString
 public class TcFormDynamicField implements Serializable {
     /**
      * 主键
@@ -60,87 +65,6 @@ public class TcFormDynamicField implements Serializable {
      */
     private Date fieldDate;
 
+    @Serial
     private static final long serialVersionUID = 1L;
-
-    public String getId() {
-        return id;
-    }
-
-    public void setId(String id) {
-        this.id = id == null ? null : id.trim();
-    }
-
-    public String getRefId() {
-        return refId;
-    }
-
-    public void setRefId(String refId) {
-        this.refId = refId == null ? null : refId.trim();
-    }
-
-    public String getRefType() {
-        return refType;
-    }
-
-    public void setRefType(String refType) {
-        this.refType = refType == null ? null : refType.trim();
-    }
-
-    public String getFormInsId() {
-        return formInsId;
-    }
-
-    public void setFormInsId(String formInsId) {
-        this.formInsId = formInsId == null ? null : formInsId.trim();
-    }
-
-    public String getFormDetailId() {
-        return formDetailId;
-    }
-
-    public void setFormDetailId(String formDetailId) {
-        this.formDetailId = formDetailId == null ? null : formDetailId.trim();
-    }
-
-    public String getFieldText() {
-        return fieldText;
-    }
-
-    public void setFieldText(String fieldText) {
-        this.fieldText = fieldText == null ? null : fieldText.trim();
-    }
-
-    public String getFieldBigText() {
-        return fieldBigText;
-    }
-
-    public void setFieldBigText(String fieldBigText) {
-        this.fieldBigText = fieldBigText == null ? null : fieldBigText.trim();
-    }
-
-    public Date getFieldDate() {
-        return fieldDate;
-    }
-
-    public void setFieldDate(Date fieldDate) {
-        this.fieldDate = fieldDate;
-    }
-
-    @Override
-    public String toString() {
-        StringBuilder sb = new StringBuilder();
-        sb.append(getClass().getSimpleName());
-        sb.append(" [");
-        sb.append("Hash = ").append(hashCode());
-        sb.append(", id=").append(id);
-        sb.append(", refId=").append(refId);
-        sb.append(", refType=").append(refType);
-        sb.append(", formInsId=").append(formInsId);
-        sb.append(", formDetailId=").append(formDetailId);
-        sb.append(", fieldText=").append(fieldText);
-        sb.append(", fieldBigText=").append(fieldBigText);
-        sb.append(", fieldDate=").append(fieldDate);
-        sb.append("]");
-        return sb.toString();
-    }
 }

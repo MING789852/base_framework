@@ -2,10 +2,12 @@
 import {computed, defineOptions, ref} from "vue";
 import {isNullOrUnDef} from "@pureadmin/utils";
 import QueryTypeEnum from "@/enums/QueryTypeEnum";
-import ObjectInput from "@/components/ObjectInput/ObjectInput.vue";
 import FormFnClass from "@/class/FormFnClass";
 import common from "@/utils/common";
 import EditImageList from "@/components/EditImageList/editImageList.vue";
+import EditFile from "@/components/EditFile/editFile.vue";
+import EditTreeSelect from "@/components/EditTreeSelect/EditTreeSelect.vue";
+import i18nUtil from "@/utils/i18nUtil";
 
 defineOptions({
   name: "detailForm"
@@ -50,9 +52,9 @@ const buttonSelectAddName = (isMulti:boolean,row:any,prop:string)=>{
     return props.formFn.buttonSelect.addButtonName(row,null,prop)
   }else {
     if (isMulti){
-      return '+新增'
+      return i18nUtil.getI18NLocaleValue('+新增',{en:'Add'})
     }else {
-      return '选择'
+      return i18nUtil.getI18NLocaleValue('选择',{en:'Choose'})
     }
   }
 }
@@ -104,25 +106,35 @@ const buttonMultiSelectDataList = (row:any,prop:string)=>{
     }
   }
 }
+
+const judgeRemoteFn = (row:any,prop:string)=>{
+  return props.formFn?.optionAction?.judgeRemoteFn?.(row,prop)??false
+}
+const remoteOptionLoading = ref(false)
+const remoteFn = (row:any,prop:string,query:string)=>{
+  props.formFn?.optionAction?.remoteFn?.(row,prop,query,remoteOptionLoading)
+}
+const optionChangeFn = (row:any,prop:string,val:any)=>{
+  props.formFn?.optionAction?.optionChangeFn?.(row,prop,val)
+}
+
+const getLabelName = (item:DetailColumnDefine)=>{
+  return i18nUtil.getI18NLocaleValue(item.label,item.i18nLocale)
+}
 </script>
 
 <template>
 
   <el-form ref="queryFrom" label-position="right" label-width="auto">
     <template v-for="(item, index) in newColumns" :key="index">
-        <el-form-item :label="item.label">
+        <el-form-item :label="getLabelName(item)">
           <el-input
-            v-if="item.type === QueryTypeEnum.INPUT"
-            v-model="data[item.prop]"
+            v-if="[QueryTypeEnum.INPUT,QueryTypeEnum.OBJECT_INPUT].includes(item.type)"
+            :model-value="common.getNestedProperty(data, item.prop, '')"
+            @update:model-value="(val) => common.setNestedProperty(data, item.prop, val)"
             :placeholder="item.placeholder"
             :disabled="isNullOrUnDef(item.disabled)?false:item.disabled"
           />
-          <ObjectInput
-              v-if="item.type === QueryTypeEnum.OBJECT_INPUT"
-              v-model:data-prop="data"
-              :placeholder="item.placeholder"
-              :prop-key="item.prop"
-              :disabled="isNullOrUnDef(item.disabled)?false:item.disabled"/>
           <el-input
             v-else-if="item.type === QueryTypeEnum.AREA_INPUT"
             v-model="data[item.prop]"
@@ -172,22 +184,23 @@ const buttonMultiSelectDataList = (row:any,prop:string)=>{
               start-placeholder="Start date"
               end-placeholder="End date"
           />
-          <el-select v-else-if="item.type === QueryTypeEnum.OPTION" v-model="data[item.prop]"  clearable  filterable :placeholder="item.placeholder"   :disabled="isNullOrUnDef(item.disabled)?false:item.disabled">
-            <el-option
-              v-for="(value,key) in dictMapping[item.prop]"
-              :key="key"
-              :label="value"
-              :value="key"
-            />
-          </el-select>
-          <el-select v-else-if="item.type === QueryTypeEnum.MULTIPLE_OPTION" v-model="data[item.prop]"  clearable filterable :placeholder="item.placeholder"  :disabled="isNullOrUnDef(item.disabled)?false:item.disabled" multiple>
-            <el-option
-              v-for="(value,key) in dictMapping[item.prop]"
-              :key="key"
-              :label="value"
-              :value="key"
-            />
-          </el-select>
+          <el-select-v2 v-else-if="[QueryTypeEnum.MULTIPLE_OPTION,QueryTypeEnum.OPTION].includes(item.type)"
+                        v-model="data[item.prop]"
+                        :options="common.getOptionsByDictMapping(dictMapping[item.prop])"
+                        clearable filterable :loading="remoteOptionLoading"
+                        :placeholder="item.placeholder"
+                        :disabled="isNullOrUnDef(item.disabled)?false:item.disabled"
+                        :multiple="item.type === QueryTypeEnum.MULTIPLE_OPTION"
+                        :remote="judgeRemoteFn(data,item.prop)"
+                        :remote-method="query => remoteFn(data,item.prop,query)"
+                        @change="val => optionChangeFn(data,item.prop,val)">
+<!--            <el-option-->
+<!--              v-for="(value,key) in dictMapping[item.prop]"-->
+<!--              :key="key"-->
+<!--              :label="value"-->
+<!--              :value="key"-->
+<!--            />-->
+          </el-select-v2>
           <div class="w-full text-wrap" v-else-if="item.type === QueryTypeEnum.COMMON" >
             {{data[item.prop]}}
           </div>
@@ -205,10 +218,26 @@ const buttonMultiSelectDataList = (row:any,prop:string)=>{
               :file-action="formFn.fileAction"
               :img-prop="formFn.imgProp"
               :other-prop="{
-              data:data[item.prop],
+              data:data,
               dataIndex:0,
               dataPropName:item.prop
             }"/>
+          <EditFile
+              v-else-if="item.type === QueryTypeEnum.FILE"
+              v-model:delete-file-id-list="deleteFileIdList"
+              v-model:upload-map="uploadMap"
+              v-model:model-value="data[item.prop]"
+              :file-action="formFn.fileAction"
+              :other-prop="{
+              data:data,
+              dataIndex:0,
+              dataPropName:item.prop
+          }"/>
+          <EditTreeSelect
+              v-else-if="item.type===QueryTypeEnum.TREE_SELECT"
+              v-model="data[item.prop]"
+              :dict="dictMapping[item.prop]"
+              :multiple="true"/>
           <div class="w-full text-wrap" v-else-if="item.type === QueryTypeEnum.BUTTON_SELECT" >
             <el-button v-if="isNullOrUnDef(data[item.prop])"  @click.stop="buttonSelectAdd(data,item.prop)">
               {{buttonSelectAddName(false,data,item.prop)}}

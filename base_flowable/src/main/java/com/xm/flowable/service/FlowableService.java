@@ -3,7 +3,6 @@ package com.xm.flowable.service;
 
 import com.xm.auth.domain.entity.TcUser;
 import com.xm.flowable.domain.dto.*;
-import com.xm.flowable.domain.dto.ExecuteProcessInstance;
 import com.xm.flowable.domain.vo.*;
 import org.flowable.engine.runtime.ProcessInstance;
 
@@ -42,17 +41,17 @@ public interface FlowableService {
     /**
      * 查看所有待办任务和已办任务和回滚（展示流程图节点）
      */
-    List<TaskInfoVo> processAllTask(String processInstanceId);
+    List<TaskInfoVo> getProcessAllTask(String processInstanceId);
 
     /**
      * 查看当前还存在待办任务（不携带审批流数据）
      */
-    List<TaskInfoVo> processActiveTaskWithoutData(String processInstanceId);
+    List<TaskInfoVo> getProcessActiveTaskWithoutData(String processInstanceId);
 
     /**
      * 查看当前是否还存在待办任务，如果不存在则说明已完结（不携带审批流数据）
      */
-    long processActiveTaskCountWithoutData(String processInstanceId);
+    long getProcessActiveTaskCountWithoutData(String processInstanceId);
 
     /**
      * 查询当前人员在流程中是否存在待办
@@ -78,8 +77,6 @@ public interface FlowableService {
      * 中止流程
      */
     void suspendProcess(String processInstanceId);
-
-    void deleteSuspendProcess(String processInstanceId);
 
     /**
      * 删除流程
@@ -127,4 +124,5 @@ public interface FlowableService {
 
     String deleteTaskVariable(String processInstanceId,String taskId, VariableData variableData);
 
+    String getProcessIdByBusiness(String businessType,String businessKey);
 }

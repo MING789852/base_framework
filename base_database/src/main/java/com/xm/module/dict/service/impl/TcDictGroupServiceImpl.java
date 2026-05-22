@@ -54,7 +54,7 @@ public class TcDictGroupServiceImpl implements TcDictGroupService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public String deleteData(List<TcDictGroup> list) {
-        List<String> idList = list.stream().filter(item -> StrUtil.isNotBlank(item.getId())).map(TcDictGroup::getId).collect(Collectors.toList());
+        List<String> idList = list.stream().map(TcDictGroup::getId).filter(StrUtil::isNotBlank).collect(Collectors.toList());
         Set<String> groupKeyList=list.stream().filter(item -> StrUtil.isNotBlank(item.getId())).map(TcDictGroup::getGroupKey).collect(Collectors.toSet());
         if (CollectionUtil.isNotEmpty(idList)){
             //删除主表
@@ -82,21 +82,20 @@ public class TcDictGroupServiceImpl implements TcDictGroupService {
         LambdaQueryWrapper<TcDictGroup> lambdaQueryWrapper=new LambdaQueryWrapper<>();
         for (TcDictGroup item:list){
             item.setJudgeEnable(1);
-
-            //查找是否存在
-            lambdaQueryWrapper.clear();
-            lambdaQueryWrapper.eq(TcDictGroup::getGroupKey,item.getGroupKey()).eq(TcDictGroup::getJudgeEnable,1);
-            List<TcDictGroup> groupList=dictGroupMapper.selectList(lambdaQueryWrapper);
-
-            if (CollectionUtil.isEmpty(groupList)){
+            String id = item.getId();
+            if (StrUtil.isBlank(id)){
+                //查找是否存在
+                lambdaQueryWrapper.clear();
+                lambdaQueryWrapper.eq(TcDictGroup::getGroupKey,item.getGroupKey()).eq(TcDictGroup::getJudgeEnable,1);
+                Long count=dictGroupMapper.selectCount(lambdaQueryWrapper);
+                if (count.intValue()!=1){
+                    throw new CommonException(StrUtil.format("字典组->{}已存在,无法新增",item.getGroupKey()));
+                }
                 item.setId(SnowIdUtil.getSnowId());
                 item.setCreateDate(now);
                 dictGroupMapper.insert(item);
             }else {
-                if (groupList.size()!=1){
-                    throw new CommonException(StrUtil.format("字典组->{}存在多个",item.getGroupKey()));
-                }
-                item.setId(groupList.get(0).getId());
+                item.setId(id);
                 item.setUpdateDate(now);
                 dictGroupMapper.updateById(item);
             }

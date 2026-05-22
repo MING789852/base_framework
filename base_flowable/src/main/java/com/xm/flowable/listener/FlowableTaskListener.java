@@ -39,4 +39,12 @@ public interface FlowableTaskListener extends Serializable {
     //获取流程元数据
     List<FlowableMeta> getMeta();
 
+
+    //重新发布流程
+    default void reNew(ProcessInstanceVo processInstance) {
+    }
+
+    //补偿
+    default void compensate() {
+    }
 }

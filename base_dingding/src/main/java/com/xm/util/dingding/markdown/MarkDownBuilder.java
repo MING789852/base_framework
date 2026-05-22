@@ -39,7 +39,7 @@ public class MarkDownBuilder {
     }
 
     private static String getBrBreak(){
-        return "<br>";
+        return " <br> ";
     }
 
 //    private String getFontColorStart(String color){
@@ -89,7 +89,7 @@ public class MarkDownBuilder {
     }
 
     public MarkDownBuilder addBrBreak(){
-        this.value.append(getBrBreak());
+        this.value.append(getBrBreak()).append(getSpecLineBreak());
         return this;
     }
 
@@ -109,7 +109,7 @@ public class MarkDownBuilder {
             level=6;
         }
         String titleLevel=StrUtil.fillAfter("", '#',level);
-        this.value.append(StrUtil.format("{} {}",titleLevel,title));
+        this.value.append(StrUtil.format(" {} {} ",titleLevel,title)).append(getSpecLineBreak());
         return this;
     }
 

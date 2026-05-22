@@ -101,7 +101,7 @@ public class ProcessBindServiceImpl implements ProcessBindService {
         if (CollectionUtil.isEmpty(filterProcessBindData)){
             return null;
         }else {
-            return filterProcessBindData.get(0).getProcessModel();
+            return filterProcessBindData.getFirst().getProcessModel();
         }
     }
 }

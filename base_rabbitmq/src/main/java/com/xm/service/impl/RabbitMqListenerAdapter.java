@@ -3,7 +3,6 @@ package com.xm.service.impl;
 import cn.hutool.core.exceptions.ExceptionUtil;
 import cn.hutool.json.JSONUtil;
 import com.rabbitmq.client.Channel;
-import com.xm.advice.exception.exception.CommonException;
 import com.xm.core.rabbitmq.RabbitMqActionListener;
 import com.xm.core.rabbitmq.RabbitMqMsg;
 import com.xm.core.rabbitmq.RabbitMqResult;

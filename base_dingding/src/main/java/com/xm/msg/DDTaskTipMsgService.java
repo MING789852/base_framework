@@ -1,6 +1,7 @@
 package com.xm.msg;
 
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.xm.advice.exception.exception.CommonException;
@@ -92,6 +93,8 @@ public class DDTaskTipMsgService implements MsgService {
             if (StrUtil.isNotBlank(creatorId)){
                 creatorUnionId = mappingService.getUnionIdByUserId(creatorId);
             }
+            Date now=new Date();
+            Date reminderDate = DateUtil.offsetMinute(now, 1);
             for (String userId:userIdList){
                 Msg database=msgSaveService.getMsg(businessType,businessKey,getMsgType(),userId);
                 String unionId = mappingService.getUnionIdByUserId(userId);
@@ -112,11 +115,6 @@ public class DDTaskTipMsgService implements MsgService {
                         detailUrl.setPcUrl(jumpUrl);
                         detailUrl.setAppUrl(jumpUrl);
                         ddTaskCreateParam.setDetailUrl(detailUrl);
-                    }
-                    if (creatorUnionId!=null){
-                        ddTaskCreateParam.setCreatorId(creatorUnionId);
-                    }else {
-                        ddTaskCreateParam.setCreatorId(unionId);
                     }
                     ddTaskCreateParam.setDescription(description);
                     ddTaskCreateParam.setSubject(subject);
@@ -145,6 +143,14 @@ public class DDTaskTipMsgService implements MsgService {
                     notifyConfigs.setSendTodoApn("true");
                     notifyConfigs.setSendAssistantChat("true");
                     ddTaskCreateParam.setNotifyConfigs(notifyConfigs);
+                    NotifyConfigsDTO remindNotifyConfigs=new NotifyConfigsDTO();
+                    remindNotifyConfigs.setDingNotify("1");
+                    remindNotifyConfigs.setSendTodoApn("true");
+                    remindNotifyConfigs.setSendAssistantChat("true");
+                    ddTaskCreateParam.setRemindNotifyConfigs(remindNotifyConfigs);
+                    ddTaskCreateParam.setReminderTimeStamp(reminderDate.getTime());
+                    ddTaskCreateParam.setDueTime(reminderDate.getTime());
+                    ddTaskCreateParam.setCreatorId(Objects.requireNonNullElse(creatorUnionId, unionId));
 
                     DDTaskCreateRes ddTaskCreateRes = DingDingTaskUtil.taskCreate(ddTaskCreateParam);
 
@@ -178,6 +184,11 @@ public class DDTaskTipMsgService implements MsgService {
                     notifyConfigs.setSendTodoApn("true");
                     notifyConfigs.setSendAssistantChat("true");
                     param.setNotifyConfigs(notifyConfigs);
+                    NotifyConfigsDTO remindNotifyConfigs=new NotifyConfigsDTO();
+                    remindNotifyConfigs.setDingNotify("1");
+                    remindNotifyConfigs.setSendTodoApn("true");
+                    remindNotifyConfigs.setSendAssistantChat("true");
+                    param.setRemindNotifyConfigs(remindNotifyConfigs);
                     //设置主体字段
                     if (CollectionUtil.isNotEmpty(otherMap)){
                         List<DDTaskContentFieldListDTO> contentFieldList = new ArrayList<>();
@@ -203,6 +214,9 @@ public class DDTaskTipMsgService implements MsgService {
                     info.setExecutorIds(Collections.singletonList(unionId));
                     info.setContentFieldList(param.getContentFieldList());
                     info.setNotifyConfigs(param.getNotifyConfigs());
+                    info.setRemindNotifyConfigs(param.getRemindNotifyConfigs());
+                    info.setReminderTimeStamp(reminderDate.getTime());
+                    info.setDueTime(reminderDate.getTime());
                     info.setPriority(priority);
                     try {
                         DDTaskUpdateRes updateRes = DingDingTaskUtil.taskUpdate(param, database.getId());

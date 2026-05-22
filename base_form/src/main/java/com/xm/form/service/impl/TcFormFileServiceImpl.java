@@ -61,10 +61,7 @@ public class TcFormFileServiceImpl implements TcFormFileService {
 
             List<String> newIdList=new ArrayList<>();
             Date now=new Date();
-            TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrToken();
-            if (currentLoginUserBySession==null){
-                throw new CommonException("未登录，无法操作文件");
-            }
+            TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrTokenNotNull();
             //上传文件
             for (TcFormFile formFile:fileList){
                 //如果是新文件则上传

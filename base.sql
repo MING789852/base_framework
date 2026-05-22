@@ -699,3 +699,68 @@ create index idx_user_id
     on tc_user_role_rel (user_id);
 
 
+#2026-04-09 新增部门和角色关联表
+create table tc_dept_role_rel
+(
+    id           varchar(32)              not null comment '主键'
+        primary key,
+    dept_id      varchar(32)              not null comment '部门主键',
+    role_id      varchar(32)              not null comment '角色主键',
+    judge_enable int  default 1           not null comment '是否可用',
+    create_user  varchar(50)              null comment '创建人员',
+    create_date  date default (curdate()) null comment '创建日期',
+    update_user  varchar(50)              null comment '修改人员',
+    update_date  date                     null comment '修改日期'
+);
+create index idx_role_id
+    on tc_dept_role_rel (role_id);
+create index idx_user_id
+    on tc_dept_role_rel (dept_id);
+
+
+#2026-04-30 新增流程实例表
+create table tc_business_approval_instance(
+  id varchar(32) primary key,
+  business_id   varchar(32)                     not null comment '业务id',
+  business_type varchar(50) default ''          not null comment '业务类型',
+  title varchar(100) default '' comment '标题',
+  process_id        varchar(100) comment '流程ID',
+  process_define_id varchar(100) comment '流程定义ID',
+  process_define_key varchar(100) comment '流程定义KEY',
+  process_status varchar(20) comment '流程状态',
+  finish boolean comment '是否完结',
+  create_date datetime  default (curdate()) null comment '创建日期',
+  create_user varchar(32) comment '创建用户',
+  create_user_id varchar(32) comment '创建用户ID',
+  update_date datetime comment '修改日期',
+  update_user varchar(32) comment '修改用户',
+  update_user_id varchar(32) comment '修改用户ID',
+  unique (business_id,business_type)
+);
+create index idx_business_id
+    on tc_business_approval_instance (business_id);
+create index idx_business_type
+    on tc_business_approval_instance (business_type);
+create index idx_process_define_id
+    on tc_business_approval_instance (process_define_id);
+create index idx_process_define_key
+    on tc_business_approval_instance (process_define_key);
+create index idx_process_id
+    on tc_business_approval_instance (process_id);
+create index idx_finish
+    on tc_business_approval_instance (finish);
+
+
+#2026-05-12新增文件权限
+alter table tc_file  add  permission varchar(50) default 'private' comment 'private/public'
+
+
+#2026-5-21新增事件日志、路由国际化分组
+create table tc_event_log(
+     id varchar(32) primary key comment '主键',
+     event_group varchar(100) comment '事件分组',
+     event_type varchar(100) comment '事件类型',
+     event_msg text comment '事件消息',
+     create_date datetime comment '事件时间'
+);
+alter table tc_router add i18n_locale text comment '文本国际化JSON参数'

@@ -3,16 +3,17 @@
                 :queryColumns="queryColumns" :queryInHeader="false" :dictList="dictMapping"
                 :api="systemRoleApi" :tableFn="tableFn" :table-button="tableButton">
     <template #column>
-      <el-table-column header-align="center" align="center" label="操作" >
+      <el-table-column header-align="center" align="center" :label="$t('common.operation')" >
         <template #default="scope">
-          <a style="cursor: pointer;color: #409EFF" @click="assignedUser(scope.row)">用户</a>
-          <a style="cursor: pointer;color: #409EFF;margin-left: 5px" @click="assignRouters(scope.row)">分配菜单</a>
-          <a style="cursor: pointer;color: #409EFF;margin-left: 5px" @click="assignRouterAction(scope.row)">分配操作</a>
+          <a style="cursor: pointer;color: #409EFF" @click="assignedDept(scope.row)">{{$t('roleManager.deptFn')}}</a>
+          <a style="cursor: pointer;color: #409EFF;margin-left: 5px" @click="assignedUser(scope.row)">{{$t('roleManager.userFn')}}</a>
+          <a style="cursor: pointer;color: #409EFF;margin-left: 5px" @click="assignRouters(scope.row)">{{$t('roleManager.assignRouteFn')}}</a>
+          <a style="cursor: pointer;color: #409EFF;margin-left: 5px" @click="assignRouterAction(scope.row)">{{$t('roleManager.assignRouteOperateFn')}}</a>
         </template>
       </el-table-column>
     </template>
     <template #dialog>
-      <el-dialog v-model="assignRouterActionFlag" destroy-on-close fullscreen append-to-body title="分配操作">
+      <el-dialog v-model="assignRouterActionFlag" destroy-on-close fullscreen append-to-body title="角色分配用户操作">
         <router-action-ref :role="assignRouterActionData" @finish="finishAssignRouterActionData"/>
       </el-dialog>
       <el-dialog v-model="assignedUserDialogFlag" destroy-on-close fullscreen append-to-body>
@@ -20,14 +21,31 @@
                       :table-button="assignedUserTableButton" :table-fn="assignedUserTableFn" :query-columns="assignedUserColumns"
                       :show-selection="false" :query-in-header="false">
           <template #button_end>
-            <el-button  class="font-bold" size="small" type="primary" @click="roleAddUser">添加用户</el-button>
-            <el-button  class="font-bold" size="small" type="primary" @click="unRelUserAndRoleAll">解除全部</el-button>
-            <el-button  class="font-bold" size="small" type="primary" @click="exportRoleUsersExcel">导出Excel</el-button>
+            <el-button  class="font-bold" size="small" type="primary" @click="roleAddUser">{{$t('roleManager.addUser')}}</el-button>
+            <el-button  class="font-bold" size="small" type="primary" @click="unRelUserAndRoleAll">{{$t('roleManager.unbindAllFn')}}</el-button>
+            <el-button  class="font-bold" size="small" type="primary" @click="exportRoleUsersExcel">{{$t('commonButtons.exportExcelFn')}}</el-button>
           </template>
           <template #column>
-            <el-table-column header-align="center" align="center" label="操作" >
+            <el-table-column header-align="center" align="center" :label="$t('common.operation')" >
               <template #default="scope">
-                <a style="cursor: pointer;color: #409EFF" @click="unRelUserAndRole(scope.row)">解除</a>
+                <a style="cursor: pointer;color: #409EFF" @click="unRelUserAndRole(scope.row)">{{$t('roleManager.unbindFn')}}</a>
+              </template>
+            </el-table-column>
+          </template>
+        </common-table>
+      </el-dialog>
+      <el-dialog v-model="assignedDeptDialogFlag" destroy-on-close fullscreen append-to-body>
+        <common-table v-if="assignedDeptDialogFlag" ref="assignedDeptCommonTableRef" :table-type="'action'" :api="systemRoleApi" :columns="assignedDeptColumns"
+                      :table-button="assignedDeptTableButton" :table-fn="assignedDeptTableFn" :query-columns="assignedDeptColumns"
+                      :show-selection="false" :query-in-header="false">
+          <template #button_end>
+            <el-button  class="font-bold" size="small" type="primary" @click="roleAddDept">{{$t('roleManager.addDeptFn')}}</el-button>
+            <el-button  class="font-bold" size="small" type="primary" @click="unRelDeptAndRoleAll">{{$t('roleManager.unbindAllFn')}}</el-button>
+          </template>
+          <template #column>
+            <el-table-column header-align="center" align="center" :label="$t('common.operation')" >
+              <template #default="scope">
+                <a style="cursor: pointer;color: #409EFF" @click="unRelDeptAndRole(scope.row)">{{$t('roleManager.unbindFn')}}</a>
               </template>
             </el-table-column>
           </template>
@@ -38,8 +56,7 @@
 </template>
 
 <script setup lang="tsx">
-import {ref, onMounted} from "vue";
-import {message} from "@/utils/message";
+import {ref, onMounted, useTemplateRef} from "vue";
 import {addDialog, closeDialog, type DialogOptions,} from "@/components/ReDialog";
 import common from '@/utils/common'
 import menu from '@/views/system/menu.vue';
@@ -51,6 +68,7 @@ import TableFnClass from "@/class/TableFnClass";
 import QueryConditionEnum from "@/enums/QueryConditionEnum";
 import routerActionRef from '@/views/system/routerAction/routerActionRef.vue'
 import systemUserApi from "@/api/systemUserApi";
+import systemDeptApi from "@/api/systemDeptApi";
 
 defineOptions({
   name: "system-role"
@@ -67,12 +85,12 @@ const tableButton = ref<CommonTableButton>({
 })
 let commonTableRef = ref<CommonTableType>(null)
 const columns = ref<Array<ColumnDefine>>([
-  {prop: "roleCode", label: "角色编码", width: 200, type: ColumnTypeEnum.EDIT_INPUT, query: true, queryType: QueryTypeEnum.INPUT, queryCondition: QueryConditionEnum.LIKE},
-  {prop: "roleName", label: "角色名称", type: ColumnTypeEnum.EDIT_INPUT, query: true, queryType: QueryTypeEnum.INPUT, queryCondition: QueryConditionEnum.LIKE}
+  {prop: "roleCode", label: "角色编码",i18nLocale:{en:'Role Code'}, width: 200, type: ColumnTypeEnum.EDIT_INPUT},
+  {prop: "roleName", label: "角色名称",i18nLocale:{en:'Role Name'}, type: ColumnTypeEnum.EDIT_INPUT}
 ])
 const queryColumns = ref<Array<ColumnDefine>>([
-  {prop: "roleCode", label: "角色编码", width: 200, type: ColumnTypeEnum.EDIT_INPUT, query: true, queryType: QueryTypeEnum.INPUT, queryCondition: QueryConditionEnum.LIKE},
-  {prop: "roleName", label: "角色名称", type: ColumnTypeEnum.EDIT_INPUT, query: true, queryType: QueryTypeEnum.INPUT, queryCondition: QueryConditionEnum.LIKE}
+  {prop: "roleCode", label: "角色编码",i18nLocale:{en:'Role Code'}, query: true, queryType: QueryTypeEnum.INPUT, queryCondition: QueryConditionEnum.LIKE},
+  {prop: "roleName", label: "角色名称",i18nLocale:{en:'Role Name'}, query: true, queryType: QueryTypeEnum.INPUT, queryCondition: QueryConditionEnum.LIKE}
 ])
 const dictMapping = ref({
   judgeEnable: {
@@ -85,12 +103,17 @@ onMounted(() => {
   commonTableRef.value.getData()
 })
 
-/**
- * 页面事件
+
+const assignedRoleId = ref('')
+/*
+角色关联用户
  */
 const assignedUserDialogFlag = ref(false)
-const assignedRoleId = ref('')
-const assignedUserCommonTableRef = ref<CommonTableType>()
+const assignedUser = (row) => {
+  assignedRoleId.value = row.id
+  assignedUserDialogFlag.value = true
+}
+const assignedUserCommonTableRef = useTemplateRef<InstanceType<typeof CommonTable>>('assignedUserCommonTableRef')
 const assignedUserTableFn = new TableFnClass()
 const assignedUserTableButton = ref<CommonTableButton>({
   queryFn: true,
@@ -102,38 +125,20 @@ const assignedUserTableButton = ref<CommonTableButton>({
   exportExcelFn: false
 })
 const assignedUserColumns = ref<Array<ColumnDefine>>([
-  // {fixed: true, label: "用户", prop: "userName", query: false, type: ColumnTypeEnum.COMMON},
-  // {fixed: true, label: "所属部门", prop: "deptName", query: false, type: ColumnTypeEnum.COMMON}
+  {label: "用户名称", prop: "nickName",i18nLocale:{en:'Nick Name'}, type: ColumnTypeEnum.COMMON, query: true, queryType: QueryTypeEnum.INPUT, queryCondition: QueryConditionEnum.LIKE},
+  {label: "用户账号", prop: "userName",i18nLocale:{en:'User Name'},type: ColumnTypeEnum.COMMON, query: true, queryType: QueryTypeEnum.INPUT, queryCondition: QueryConditionEnum.LIKE},
+  {label: "工号", prop: "jobNumber",i18nLocale:{en:'Employee ID'},type: ColumnTypeEnum.COMMON, query: true, queryType: QueryTypeEnum.INPUT, queryCondition: QueryConditionEnum.LIKE}
 ])
 assignedUserTableFn.getData = () => {
   common.handleRequestApi(systemRoleApi.selectUserPageByRoleId(assignedRoleId.value,assignedUserCommonTableRef.value.query))
     .then((res:HttpResult)=>{
-      let data = res.data
-      assignedUserCommonTableRef.value.query.current = data.current
-      assignedUserCommonTableRef.value.query.total = data.total
-      assignedUserCommonTableRef.value.query.size = data.size
-      assignedUserCommonTableRef.value.tableData = data.records
+      common.handleResponsePage(assignedUserCommonTableRef.value,res.data)
     })
-}
-const exportRoleUsersExcel = () => {
-  common.showGlobalLoading()
-  systemRoleApi.exportRoleUsersExcel(assignedRoleId.value,assignedUserCommonTableRef.value.query).then((res:Blob) => {
-    common.handleBlob(res)
-  }).finally(() => {
-    common.closeGlobalLoading()
-  })
-}
-const assignedUser = (row) => {
-  common.handleRequestApi(systemRoleApi.getRoleUsersColumnProps()).then(res=>{
-    assignedUserColumns.value = res.data
-    assignedRoleId.value = row.id
-    assignedUserDialogFlag.value = true
-  })
 }
 const roleAddUser = async () => {
   let userIdAndNickNameRes = await common.handleRequestApi(systemUserApi.getUserIdAndNickNameMapping())
   let columns: Array<DetailColumnDefine> = [
-    {prop: 'userIdList', label: '用户', type: QueryTypeEnum.MULTIPLE_OPTION, disabled: false},
+    {prop: 'userIdList', label: '用户列表',i18nLocale:{en:'User List'}, type: QueryTypeEnum.MULTIPLE_OPTION, disabled: false},
   ]
   let dictMapping = ref({
     userIdList: userIdAndNickNameRes.data
@@ -142,9 +147,8 @@ const roleAddUser = async () => {
     columns: columns,
     dictMapping: dictMapping,
     callBack: (result) => {
-      common.handleRequestApi(systemRoleApi.roleAddUser(assignedRoleId.value,result.data.userIdList)).then(() => {
+      common.handleRequestApi(systemRoleApi.roleAddUser(assignedRoleId.value,result.data.userIdList),{showSuccessMsg:true}).then(() => {
         assignedUserCommonTableRef.value.getData()
-        message('操作成功',{type:'success'})
         result.done()
       })
     }
@@ -153,28 +157,103 @@ const roleAddUser = async () => {
 }
 const unRelUserAndRole = (row) => {
   common.showMsgDialog('是否确认解除').then(()=>{
-    common.handleRequestApi(systemRoleApi.unRelUserAndRole(assignedRoleId.value,row.userId))
-      .then(()=>{
-        assignedUserCommonTableRef.value.getData()
-        message('操作成功',{type:'success'})
-      })
+    common.handleRequestApi(systemRoleApi.unRelUserAndRole(assignedRoleId.value,row.userId),{showSuccessMsg:true})
+        .then(()=>{
+          assignedUserCommonTableRef.value.getData()
+        })
   })
 }
 const unRelUserAndRoleAll = () => {
   common.showMsgDialog('是否确认解除').then(()=>{
-    common.handleRequestApi(systemRoleApi.unRelUserAndRoleAll(assignedRoleId.value,assignedUserCommonTableRef.value.query))
-      .then(()=>{
-        assignedUserCommonTableRef.value.getData()
-        message('操作成功',{type:'success'})
-      })
+    common.handleRequestApi(systemRoleApi.unRelUserAndRoleAll(assignedRoleId.value,assignedUserCommonTableRef.value.query),{showSuccessMsg:true})
+        .then(()=>{
+          assignedUserCommonTableRef.value.getData()
+        })
   })
 }
+const exportRoleUsersExcel = () => {
+  let data = {
+    roleId:assignedRoleId.value,
+    queryData: assignedUserCommonTableRef.value.query,
+    columnPropsList:assignedUserColumns.value
+  }
+  common.handleExportExcel(systemRoleApi.exportRoleUsersExcel(data))
+}
+
+/*
+角色关联部门
+ */
+const assignedDeptDialogFlag = ref(false)
+const assignedDept = (row)=>{
+  assignedRoleId.value = row.id
+  assignedDeptDialogFlag.value = true
+}
+const assignedDeptCommonTableRef = useTemplateRef<InstanceType<typeof CommonTable>>('assignedDeptCommonTableRef')
+const assignedDeptTableFn = new TableFnClass()
+const assignedDeptTableButton = ref<CommonTableButton>({
+  queryFn: true,
+  addFn: false,
+  saveFn: false,
+  deleteFn: false,
+  refreshFn: false,
+  initQueryFn: true,
+  exportExcelFn: false
+})
+const assignedDeptColumns = ref<Array<ColumnDefine>>([
+  {label: "部门ID", prop: "deptId",i18nLocale:{en:'Department ID'},type: ColumnTypeEnum.COMMON, query: true, queryType: QueryTypeEnum.INPUT, queryCondition: QueryConditionEnum.LIKE},
+  {label: "部门名称", prop: "deptName",i18nLocale:{en:'Department Name'}, type: ColumnTypeEnum.COMMON, query: true, queryType: QueryTypeEnum.INPUT, queryCondition: QueryConditionEnum.LIKE},
+  {label: "父部门名称", prop: "parentDeptName",i18nLocale:{en:'Parent Department Name'}, type: ColumnTypeEnum.COMMON, query: true, queryType: QueryTypeEnum.INPUT, queryCondition: QueryConditionEnum.LIKE}
+])
+assignedDeptTableFn.getData = () => {
+  common.handleRequestApi(systemRoleApi.selectDeptPageByRoleId(assignedRoleId.value,assignedDeptCommonTableRef.value.query))
+      .then((res:HttpResult)=>{
+        common.handleResponsePage(assignedDeptCommonTableRef.value,res.data)
+      })
+}
+const roleAddDept = async () => {
+  let deptTreeRes = await common.handleRequestApi(systemDeptApi.getDeptTree())
+  let columns: Array<DetailColumnDefine> = [
+    {prop: 'deptIdList', label: '部门列表',i18nLocale:{en:'Department List'}, type: QueryTypeEnum.TREE_SELECT}
+  ]
+  let dictMapping = ref({
+    deptIdList: deptTreeRes.data
+  })
+  let defaultValue = ref({})
+  let params:OpenInputDialogDefine = {
+    columns: columns,
+    dictMapping: dictMapping,
+    defaultValue: defaultValue,
+    callBack: (result) => {
+      common.handleRequestApi(systemRoleApi.roleAddDept(assignedRoleId.value,result.data.deptIdList),{showSuccessMsg:true}).then(() => {
+        assignedDeptCommonTableRef.value.getData()
+        result.done()
+      })
+    }
+  }
+  common.openInputDialog(params)
+}
+const unRelDeptAndRole = (row) => {
+  common.showMsgDialog('是否确认解除').then(()=>{
+    common.handleRequestApi(systemRoleApi.unRelDeptAndRole(assignedRoleId.value,row.deptId),{showSuccessMsg:true})
+        .then(()=>{
+          assignedDeptCommonTableRef.value.getData()
+        })
+  })
+}
+const unRelDeptAndRoleAll = () => {
+  common.showMsgDialog('是否确认解除').then(()=>{
+    common.handleRequestApi(systemRoleApi.unRelDeptAndRoleAll(assignedRoleId.value,assignedDeptCommonTableRef.value.query),{showSuccessMsg:true})
+        .then(()=>{
+          assignedDeptCommonTableRef.value.getData()
+        })
+  })
+}
+/*
+角色分配菜单
+ */
 const assignRouterData = ref([])
 const assignRouters = async (row) => {
-  let res: any = await systemRoleApi.getRouterIdListByRole(row)
-  if (res.code !== 200) {
-    return message(res.msg, {type: "error"})
-  }
+  let res: HttpResult = await common.handleRequestApi(systemRoleApi.getRouterIdListByRole(row))
   assignRouterData.value = res.data
   let options: DialogOptions = {
     fullscreen: true,
@@ -187,24 +266,23 @@ const assignRouters = async (row) => {
       closeDialogFn: () => {
         closeDialog(options, 0)
       },
-      receiveFn: async (checkData) => {
+      receiveFn:  (checkData) => {
         let data = {
           tcRole: row,
           routerList: checkData
         }
-        let res: any = await systemRoleApi.saveRoleRouterRel(data)
-        if (res.code !== 200) {
-          return message(res.msg, {type: "error"})
-        }
-        message('操作成功',{type:'success'})
-        closeDialog(options, 0)
+        common.handleRequestApi(systemRoleApi.saveRoleRouterRel(data),{showSuccessMsg:true}).then(()=>{
+          closeDialog(options, 0)
+        })
       }
     },
     contentRenderer: () => menu
   }
   addDialog(options)
 }
-
+/*
+角色分配菜单操作
+ */
 const assignRouterActionData = ref({})
 const assignRouterActionFlag = ref(false)
 const assignRouterAction = (row)=>{

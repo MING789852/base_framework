@@ -7,33 +7,26 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.exceptions.ExceptionUtil;
 import cn.hutool.core.util.StrUtil;
 import com.xm.advice.exception.exception.CommonException;
+import com.xm.advice.exception.exception.UnAuthException;
 import com.xm.auth.domain.entity.TcRole;
 import com.xm.auth.domain.entity.TcUser;
 import com.xm.auth.domain.vo.LoginUserVo;
 import com.xm.auth.domain.vo.TokenVo;
 import com.xm.auth.domain.vo.UserVo;
-import com.xm.auth.service.TcUserService;
 import com.xm.consts.AuthCacheKey;
 import com.xm.consts.SessionAttr;
 import com.xm.util.auth.params.SessionMappingData;
-import com.xm.util.bean.SpringBeanUtil;
 import com.xm.util.cache.CacheUtil;
+import com.xm.util.http.HttpRequestUtil;
 import com.xm.util.lock.LockUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.session.Session;
 
-import javax.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpSession;
 import java.util.*;
 
 @Slf4j
 public class LoginSessionUtil {
-
-    private static final TcUserService userService;
-
-    static {
-        userService= SpringBeanUtil.getBeanByClass(TcUserService.class);
-    }
-
 
     public static UserVo convertToUserVo(TcUser tcUser){
         UserVo userVo = new UserVo();
@@ -56,7 +49,7 @@ public class LoginSessionUtil {
      */
     public static List<TcRole> getCurrentLoginRoleBySession(){
         //允许创建session设置为false
-        HttpSession session=HttpRequestUtil.getCurrentHttpSession();
+        HttpSession session= HttpRequestUtil.getCurrentHttpSession();
         Object roleObjList;
         if (session==null){
             return new ArrayList<>();
@@ -66,8 +59,7 @@ public class LoginSessionUtil {
         if (roleObjList==null){
             return new ArrayList<>();
         }
-        if (roleObjList instanceof List){
-            List<?> list= (List<?>) roleObjList;
+        if (roleObjList instanceof List<?> list){
             return BeanUtil.copyToList(list,TcRole.class);
         }else {
             return new ArrayList<>();
@@ -96,6 +88,10 @@ public class LoginSessionUtil {
         if (StrUtil.isBlank(username)){
             throw new CommonException("初始化session失败，用户名不能为空");
         }
+        Integer judgeEnable = tcUser.getJudgeEnable();
+        if (judgeEnable==0){
+            throw new UnAuthException("用户已被禁用");
+        }
         Date now = new Date();
         LockUtil.lock(AuthCacheKey.getUserAndSession(username),()->{
             //密码不存储
@@ -113,10 +109,7 @@ public class LoginSessionUtil {
             }
             //更新最后一次登录时间
             if (StrUtil.isNotBlank(tcUser.getId())){
-                TcUser temp=new TcUser();
-                temp.setId(tcUser.getId());
-                temp.setLastLoginTime(now);
-                userService.getMapper().updateById(temp);
+                UserInfoUtil.updateLastLoginTime(tcUser.getId(),now);
             }
             return null;
         },(e)->{

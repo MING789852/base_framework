@@ -19,12 +19,12 @@ defineOptions({
 let commonTableRef = ref(null)
 const tableFn = new TableFnClass()
 const columns = ref<Array<ColumnDefine>>([
-  {prop: "groupKey", label: "字典组KEY", type: ColumnTypeEnum.EDIT_INPUT, query: true, queryType: QueryTypeEnum.INPUT, queryCondition: QueryConditionEnum.LIKE},
-  {prop: "groupName", label: "字典组名称", type: ColumnTypeEnum.EDIT_INPUT, query: true, queryType: QueryTypeEnum.INPUT, queryCondition: QueryConditionEnum.LIKE}
+  {prop: "groupKey", label: "字典组编码",i18nLocale:{en:'Dictionary Group Code'}, type: ColumnTypeEnum.EDIT_INPUT},
+  {prop: "groupName", label: "字典组名称",i18nLocale:{en:'Dictionary Group Name'}, type: ColumnTypeEnum.EDIT_INPUT}
 ]);
 const queryColumns = ref<Array<ColumnDefine>>([
-    {prop: "groupKey_$_like", label: "字典组KEY",  queryType: QueryTypeEnum.INPUT, queryCondition: QueryConditionEnum.LIKE},
-    {prop: "groupName_$_like", label: "字典组名称",  queryType: QueryTypeEnum.INPUT, queryCondition: QueryConditionEnum.LIKE}
+    {prop: "groupKey_$_like", label: "字典组编码",i18nLocale:{en:'Dictionary Group Code'},  queryType: QueryTypeEnum.INPUT, queryCondition: QueryConditionEnum.LIKE},
+    {prop: "groupName_$_like", label: "字典组名称",i18nLocale:{en:'Dictionary Group Name'},  queryType: QueryTypeEnum.INPUT, queryCondition: QueryConditionEnum.LIKE}
 ]);
 const dictList= ref({})
 tableFn.queryFn = () => {
@@ -56,35 +56,6 @@ const itemClose = () => {
 
 const importExcel = () => {
   message('功能暂未实现')
-  // let inputObj = document.createElement('input')
-  // inputObj.type = 'file'
-  // // 多文件选择
-  // inputObj.multiple = false
-  // inputObj.accept = '.xlsx'
-  // inputObj.onchange = (e:any) => {
-  //   let uploadFileList:Array<File> = e.target.files
-  //   if (!isNullOrUnDef(uploadFileList)&&uploadFileList.length===1){
-  //     const formData = new FormData();
-  //     formData.set('file',uploadFileList[0])
-  //     commonTableRef.value.loading = true
-  //     dictGroupApi.importExcel(formData).then((res:any) => {
-  //       let code = res.code
-  //       let msg = res.msg
-  //       if (code === 200) {
-  //         message('操作成功', { type: 'success' })
-  //         commonTableRef.value.getData()
-  //       } else {
-  //         message(msg, { type: 'error' })
-  //       }
-  //     }).catch(res => {
-  //       console.log(res)
-  //     }).finally(() => {
-  //       commonTableRef.value.loading = false
-  //     })
-  //   }
-  // }
-  // inputObj.click()
-  // inputObj.remove()
 }
 </script>
 
@@ -92,9 +63,9 @@ const importExcel = () => {
   <commonTable ref="commonTableRef"  :columns="columns" :queryColumns="queryColumns"
                :dictList="dictList" :api="dictGroupApi" :tableFn="tableFn"  :table-button="tableButton">
     <template #column>
-      <el-table-column label="详情"   header-align="center" align="center">
+      <el-table-column :label="$t('common.operation')"   header-align="center" align="center">
         <template #default="scope">
-          <el-button v-if="isNullOrUnDef(scope.row.add)" size="small" @click="itemOpen(scope.row)">明细</el-button>
+          <el-button v-if="isNullOrUnDef(scope.row.add)" size="small" @click="itemOpen(scope.row)">{{$t('commonButtons.viewFn')}}</el-button>
         </template>
       </el-table-column>
     </template>

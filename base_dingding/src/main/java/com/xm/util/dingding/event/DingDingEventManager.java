@@ -1,23 +1,33 @@
 package com.xm.util.dingding.event;
 
+import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.exceptions.ExceptionUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONObject;
 import com.xm.advice.exception.exception.CommonException;
+import com.xm.util.bean.SpringBeanUtil;
+import com.xm.util.dingding.event.enums.DDEventRabbitMqEnum;
 import com.xm.util.dingding.event.enums.DingDingEventControllerActionType;
+import com.xm.util.dingding.event.listener.DDEventRabbitMqActionListener;
+import com.xm.util.rabbitmq.RabbitMqExecutor;
+import com.xm.util.rabbitmq.RabbitMqRegister;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
-import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import java.lang.reflect.Method;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.LinkedBlockingQueue;
 
 @Slf4j
-public class DingDingEventManager {
-    private static final ConcurrentHashMap<String,DingDingEventHandler> dingDingEventHandlerMap = new ConcurrentHashMap<>();
+@Component
+public class DingDingEventManager{
 
-    private static final ConcurrentHashMap<String,RequestMappingInfo> requestMappingInfoMap = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String,DingDingEventHandler> dingDingEventHandlerMap = new ConcurrentHashMap<>();
+    private static final LinkedBlockingQueue<EventControllerParams> eventQueue = new LinkedBlockingQueue<>();
 
     public static void registerEvent(DingDingEventHandler dingDingEventHandler) {
         String eventName = dingDingEventHandler.getEventName();
@@ -43,52 +53,21 @@ public class DingDingEventManager {
         }
     }
 
-    public static void registerEventController(RequestMappingHandlerMapping requestMappingHandlerMapping,
-                                               String urlPath,String token, String aesKey, String corpId,
-                                               DingDingEventControllerActionType actionType){
+    public static String getEventRoutingKey(String corpId,String eventType){
+        return corpId+"."+eventType;
+    }
+
+    public static String getEventQueueName(String corpId,String eventType){
+        return DDEventRabbitMqEnum.dingding_event_queue.name()+"."+corpId+"."+eventType;
+    }
+
+
+    /*
+    * corpId传应用的Client ID (原 AppKey 和 SuiteKey)
+     */
+    public static void registerEventController(EventControllerParams params){
         try {
-            if (requestMappingHandlerMapping == null){
-                throw new CommonException("RequestMappingHandlerMapping不能为空");
-            }
-            if (StrUtil.isBlank(urlPath)){
-                throw new CommonException("urlPath不能为空");
-            }
-            if (requestMappingInfoMap.containsKey(urlPath)){
-                String errorMsg = StrUtil.format("urlPath->{}已存在", urlPath);
-                throw new CommonException(errorMsg);
-            }
-            if (StrUtil.isBlank(token)){
-                throw new CommonException("token不能为空");
-            }
-            if (StrUtil.isBlank(aesKey)){
-                throw new CommonException("aesKey不能为空");
-            }
-            if (StrUtil.isBlank(corpId)){
-                throw new CommonException("corpId不能为空");
-            }
-            if (actionType == null){
-                throw new CommonException("actionType不能为空");
-            }
-            Class<DingDingEventController> dingDingEventControllerClass = DingDingEventController.class;
-            DingDingEventController dingDingEventController = new DingDingEventController(token, aesKey, corpId,actionType);
-
-            // 获取接口方法
-            Method method = dingDingEventControllerClass.getMethod(
-                    "eventCallBack",
-                    String.class, String.class, String.class, JSONObject.class);
-
-            // 创建RequestMapping信息
-            RequestMappingInfo.BuilderConfiguration builderConfiguration = requestMappingHandlerMapping.getBuilderConfiguration();
-            RequestMappingInfo mappingInfo = RequestMappingInfo
-                    .paths(urlPath)
-                    .options(builderConfiguration)
-                    .methods(RequestMethod.POST)
-                    .build();
-            // 注册映射
-            requestMappingHandlerMapping.registerMapping(mappingInfo, dingDingEventController, method);
-            // 保存映射信息
-            requestMappingInfoMap.put(urlPath,mappingInfo);
-            log.info("注册钉钉事件controller成功->{}", urlPath);
+            eventQueue.put(params);
         }catch (Exception e){
             String errorMsg = StrUtil.format("注册钉钉事件controller失败->{}", ExceptionUtil.stacktraceToString(e));
             log.error(errorMsg);
@@ -96,19 +75,46 @@ public class DingDingEventManager {
         }
     }
 
-    public static void unRegisterEventController(RequestMappingHandlerMapping requestMappingHandlerMapping,
-                                                 String urlPath){
-        if (requestMappingHandlerMapping == null){
-            throw new CommonException("RequestMappingHandlerMapping不能为空");
-        }
-        if (StrUtil.isBlank(urlPath)){
-            throw new CommonException("urlPath不能为空");
-        }
-        RequestMappingInfo requestMappingInfo = requestMappingInfoMap.get(urlPath);
-        if (requestMappingInfo != null){
-            requestMappingHandlerMapping.unregisterMapping(requestMappingInfo);
-            requestMappingInfoMap.remove(urlPath);
-            log.info("注销钉钉事件controller成功->{}", urlPath);
-        }
+
+    @EventListener(ApplicationReadyEvent.class) // 所有 Bean 完全就绪后触发
+    public void onApplicationReady() {
+        new Thread(() -> {
+            while (!Thread.currentThread().isInterrupted()) {
+                try {
+                    EventControllerParams params = eventQueue.take(); // 阻塞
+                    String token = params.getToken();
+                    String aesKey = params.getAesKey();
+                    String corpId = params.getCorpId();
+                    String urlPath = params.getUrlPath();
+                    DingDingEventControllerActionType actionType = params.getActionType();
+                    Class<DingDingEventController> dingDingEventControllerClass = DingDingEventController.class;
+                    DingDingEventController dingDingEventController = new DingDingEventController(token, aesKey, corpId,actionType);
+                    //注册事件处理
+                    List<DingDingEventHandler> eventHandlerList=SpringBeanUtil.getBeanListOfType(DingDingEventHandler.class);
+                    if (CollectionUtil.isNotEmpty(eventHandlerList)){
+                        for (DingDingEventHandler eventHandler : eventHandlerList) {
+                            DingDingEventManager.registerEvent(eventHandler);
+                            //如果是消息队列方式，创建消息队列
+                            if (actionType == DingDingEventControllerActionType.rabbitmq){
+                                RabbitMqExecutor.addListener(new RabbitMqRegister(
+                                        getEventQueueName(corpId, eventHandler.getEventName()),
+                                        DDEventRabbitMqEnum.dingding_event_exchange.name(),
+                                        getEventRoutingKey(corpId, eventHandler.getEventName()),
+                                        new DDEventRabbitMqActionListener()));
+                            }
+                        }
+                    }
+                    // 获取接口方法
+                    Method method = dingDingEventControllerClass.getMethod(
+                            "eventCallBack",
+                            String.class, String.class, String.class, JSONObject.class);
+                    SpringBeanUtil.registerControllerMapping(RequestMethod.POST,urlPath, dingDingEventController,method);
+                }catch (Exception e){
+                    String errorMsg = StrUtil.format("注册钉钉事件controller失败->{}", ExceptionUtil.stacktraceToString(e));
+                    log.error(errorMsg);
+                    throw new CommonException(errorMsg);
+                }
+            }
+        }).start();
     }
 }

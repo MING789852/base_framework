@@ -41,8 +41,7 @@ public class FileFieldTypeHandler implements ExternalFieldTypeHandler {
                 throw new CommonException(StrUtil.format("{}不能为空",detailModel.getFieldName()));
             }
         }
-        if (object instanceof List){
-            List<?> list= (List<?>) object;
+        if (object instanceof List<?> list){
             if (detailModel.getRequired()){
                 if (CollectionUtil.isEmpty(list)){
                     throw new CommonException(StrUtil.format("{}不能为空",detailModel.getFieldName()));

@@ -6,4 +6,5 @@ import lombok.Data;
 public class UploadFileParams {
     private String fileName;
     private Long fileSize;
+    private String permission;
 }

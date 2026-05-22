@@ -9,6 +9,7 @@ import flowableShowApi from "@/api/flowableShowApi";
 import {ref, useTemplateRef} from 'vue';
 import {useRouter} from "vue-router";
 import FlowableInsAction from "@/components/flowable/flowableInsAction.vue";
+import {message} from "@/utils/message";
 
 
 const router = useRouter();
@@ -96,6 +97,18 @@ tableFn.getData = ()=>{
   getData(finish.value)
 }
 
+
+const reNew = ()=>{
+  let list = commonTableRef.value.selectTableData
+  if (list.length===0){
+    message('请选择数据后操作', {type: 'error'})
+    return
+  }
+  common.handleRequestApi(flowableShowApi.reNew(list)).then(()=>{
+    message('操作成功', {type: 'success'})
+    commonTableRef.value.getData()
+  })
+}
 </script>
 
 <template>
@@ -104,6 +117,9 @@ tableFn.getData = ()=>{
                 :queryInHeader="true"
                 :query-template="queryTemplate"
                 :table-fn="tableFn" :table-button="tableButton" :dict-list="dictMapping">
+    <template #button_end>
+      <el-button v-if="common.authActionCode('reNew')" type="primary" size="small" @click="reNew">重构流程</el-button>
+    </template>
     <template #header_right>
       <div class="flex flex-row gap-3 content-center flex-wrap justify-end">
         <el-button :type="finish==0?'success':'info'" size="small" @click="getData(0)">待审批</el-button>

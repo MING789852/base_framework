@@ -1,7 +1,6 @@
 package com.xm.configuration.mybatis;
 
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
-import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor;
 import org.mybatis.spring.mapper.MapperScannerConfigurer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,7 +21,7 @@ public class MybatisPlusConfig {
     public MybatisPlusInterceptor mybatisPlusInterceptor() {
         MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
         //如果有多数据源可以不配具体类型 否则都建议配上具体的DbType
-        PaginationInnerInterceptor paginationInnerInterceptor = new PaginationInnerInterceptor();
+        XMPaginationInnerInterceptor paginationInnerInterceptor = new XMPaginationInnerInterceptor();
         interceptor.addInnerInterceptor(paginationInnerInterceptor);
 
 //        // 乐观锁
@@ -32,8 +31,8 @@ public class MybatisPlusConfig {
         return interceptor;
     }
 
-    /**
-     * sql执行时间拦截器
+    /*
+      sql执行时间拦截器
      */
 //    @Bean
 //    public SqlCostInterceptor sqlCostInterceptor() {

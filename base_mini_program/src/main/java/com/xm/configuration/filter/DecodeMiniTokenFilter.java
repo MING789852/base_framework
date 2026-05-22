@@ -5,10 +5,11 @@ import cn.hutool.jwt.JWTPayload;
 import com.xm.configuration.wechat.miniprogram.MiniprogramConfig;
 import com.xm.util.auth.TokenGenerateUtil;
 import com.xm.util.auth.enums.TokenKeyEnum;
+import jakarta.servlet.*;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 
-import javax.servlet.*;
-import javax.servlet.http.HttpServletRequest;
+
 import java.io.IOException;
 
 @Slf4j

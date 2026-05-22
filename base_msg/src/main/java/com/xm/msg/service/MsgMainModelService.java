@@ -16,14 +16,10 @@ public interface MsgMainModelService extends BaseService<TcMsgMapper, TcMsg> {
     TcMsgMapper getMapper();
 
     @Override
-    default List<TcMsg> selectByList(QueryData<TcMsg> queryData) {
-        return BaseService.super.selectByList(queryData);
-    }
+    List<TcMsg> selectByList(QueryData<TcMsg> queryData);
 
     @Override
-    default Page<TcMsg> selectByPage(QueryData<TcMsg> queryData) {
-        return BaseService.super.selectByPage(queryData);
-    }
+    Page<TcMsg> selectByPage(QueryData<TcMsg> queryData);
 
     @Override
     String deleteData(List<TcMsg> list);

@@ -30,16 +30,12 @@ const fileTemplateFlag =  defineModel<boolean>("fileTemplateFlag")
 const dictMapping = ref({})
 const dataList = ref<FileTemplateData[]>([])
 const columns = ref<ColumnDefine[]>([
-  {label: "模板类型", prop: "templateType", type: ColumnTypeEnum.INPUT},
+  {label: "模板类型", prop: "templateType", type: props.actionType==='write'?ColumnTypeEnum.INPUT:ColumnTypeEnum.COMMON},
   {label: "模板文件", prop: "templateFile", type: ColumnTypeEnum.FILE},
 ])
 let deleteList: FileTemplateData[] = []
 const uploadMap = ref(new Map<string, File>())
 onMounted( () => {
-  columns.value = [
-    {label: "模板类型", prop: "templateType", type: ColumnTypeEnum.COMMON},
-    {label: "模板文件", prop: "templateFile", type: ColumnTypeEnum.FILE}
-  ]
   //加载数据
   common.handleRequestApi(fileTemplateApi.getDataByCode(props.code)).then(dataResponse=>{
     dataList.value = dataResponse.data

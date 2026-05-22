@@ -2,10 +2,7 @@ package com.xm.file.service.impl;
 
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.exceptions.ExceptionUtil;
-import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.crypto.digest.DigestUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.xm.advice.exception.exception.CommonException;
@@ -13,18 +10,16 @@ import com.xm.configuration.file.FileProperty;
 import com.xm.configuration.minio.MinioTemplate;
 import com.xm.file.domain.dto.TcFileWithByteArray;
 import com.xm.file.domain.dto.TcFileWithInputStream;
+import com.xm.file.domain.dto.UploadFileAnalyze;
 import com.xm.file.domain.dto.UploadFileWithStream;
 import com.xm.file.domain.entity.TcFile;
 import com.xm.file.domain.entity.TcFileChunk;
 import com.xm.file.domain.params.*;
+import com.xm.file.enums.FilePermissionEnum;
 import com.xm.file.enums.FileStatusEnum;
-import com.xm.file.mapper.TcFileChunkMapper;
 import com.xm.file.mapper.TcFileMapper;
 import com.xm.file.service.FileOption;
-import com.xm.interceptor.FileReadInterceptor;
 import com.xm.util.file.CommonFileUtil;
-import com.xm.util.id.SnowIdUtil;
-import com.xm.util.valid.ValidationUtils;
 import io.minio.ObjectWriteResponse;
 import io.minio.UploadPartResponse;
 import io.minio.messages.Part;
@@ -34,10 +29,11 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -47,53 +43,22 @@ import java.util.stream.Collectors;
 public class MinioFileOption implements FileOption {
 
     private final TcFileMapper tcFileMapper;
-
     //path为桶名
     private final FileProperty fileProperty;
-
-    private final TcFileChunkMapper fileChunkMapper;
-
-    private final List<FileReadInterceptor> fileReadInterceptors;
-
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public List<TcFile> uploadBatchByUploadFileWithStream(List<UploadFileWithStream> fileWithStreamList) {
-        if (CollectionUtil.isEmpty(fileWithStreamList)) {
-            return null;
-        }
-        List<TcFile> tcFileList = new ArrayList<>();
-        for (UploadFileWithStream fileWithStream : fileWithStreamList) {
-            tcFileList.add(uploadByUploadFileWithStream(fileWithStream));
-        }
-        return tcFileList;
-    }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public TcFile uploadByUploadFileWithStream(UploadFileWithStream uploadFileWithStream) {
-        try (InputStream inputStream = uploadFileWithStream.getInputStream()) {
-            if (inputStream == null) {
-                throw new CommonException("文件流为空");
-            }
-            if (StrUtil.isBlank(uploadFileWithStream.getFileName())) {
-                throw new CommonException("文件名为空");
-            }
-            byte[] readBytes = IoUtil.readBytes(inputStream);
-            String md5 = DigestUtil.md5Hex(readBytes);
-            TcFile saveFileEntity = CommonFileUtil.getSaveFileEntity(uploadFileWithStream.getFileName(), uploadFileWithStream.getFileSize());
-            TcFile md5File=CommonFileUtil.getFileByMd5(md5,saveFileEntity);
-            TcFile tcFile;
-            if (md5File==null){
-                tcFile = saveFileEntity;
-                tcFile.setMd5(md5);
-                tcFileMapper.insert(tcFile);
-                String path = tcFile.getPath();
+        try {
+            UploadFileAnalyze uploadFileAnalyze = CommonFileUtil.uploadFileAnalyzeAction(uploadFileWithStream);
+            TcFile uploadFile = uploadFileAnalyze.getUploadFile();
+            byte[] readBytes = uploadFileAnalyze.getReadBytes();
+            boolean exist = uploadFileAnalyze.isExist();
+            if (!exist) {
+                String path = uploadFile.getPath();
                 MinioTemplate.putObject(fileProperty.getPath(), path, readBytes);
-            }else {
-                tcFile=md5File;
             }
-            return tcFile;
+            return uploadFile;
         } catch (Exception e) {
             String msg = StrUtil.format("上传minio失败->{}", ExceptionUtil.stacktraceToString(e));
             log.error(msg);
@@ -101,28 +66,15 @@ public class MinioFileOption implements FileOption {
         }
     }
 
-    @Override
-    public List<TcFileWithInputStream> readFileInputStreamByIdList(List<String> idList) {
-        if (CollectionUtil.isEmpty(idList)) {
+    private List<TcFileWithInputStream> readFileInputStreamByFileList(List<TcFile> fileList) {
+        if (CollectionUtil.isEmpty(fileList)){
             return null;
         }
-        if (CollectionUtil.isNotEmpty(fileReadInterceptors)){
-            for (FileReadInterceptor interceptor:fileReadInterceptors){
-                if (interceptor.allowRead(idList)){
-                    log.info("文件授权->{}通过拦截器->{}",idList,interceptor.getClass().getName());
-                }else {
-                    throw new CommonException("无权限读取文件");
-                }
-            }
-        }
         List<TcFileWithInputStream> list=new ArrayList<>();
-        for (String id:idList){
-            TcFile tcFile = tcFileMapper.selectById(id);
-            if (tcFile == null) {
-                return null;
-            } else {
+        for (TcFile tcFile:fileList){
+            if (tcFile != null) {
                 if (FileStatusEnum.NOT_AVAILABLE.getValue().equals(tcFile.getStatus())) {
-                    return null;
+                    continue;
                 }
                 String fileName = tcFile.getPath();
                 InputStream objectInfo = MinioTemplate.getObjectInputStream(fileProperty.getPath(), fileName);
@@ -136,6 +88,29 @@ public class MinioFileOption implements FileOption {
     }
 
     @Override
+    public List<TcFileWithInputStream> readFileInputStreamByIdList(List<String> idList) {
+        if (CollectionUtil.isEmpty(idList)) {
+            return null;
+        }
+        CommonFileUtil.judgeAllowReadFile(idList);
+        List<TcFile> fileList = tcFileMapper.selectByIds(idList);
+        return readFileInputStreamByFileList(fileList);
+    }
+
+    @Override
+    public List<TcFileWithInputStream> readPermissionFileInputStreamByIdList(List<String> idList, FilePermissionEnum permission) {
+        if (permission==null){
+            throw new CommonException("权限选项为空，无法读取");
+        }
+        LambdaQueryWrapper<TcFile> queryWrapper = new LambdaQueryWrapper<>();
+        CommonFileUtil.judgeAllowReadFile(idList);
+        queryWrapper.in(TcFile::getId, idList);
+        queryWrapper.eq(TcFile::getPermission, permission.getValue());
+        List<TcFile> fileList = tcFileMapper.selectList(queryWrapper);
+        return readFileInputStreamByFileList(fileList);
+    }
+
+    @Override
     public TcFileWithByteArray readFileByteArrayById(String id){
         if (StrUtil.isBlank(id)){
             return null;
@@ -144,43 +119,43 @@ public class MinioFileOption implements FileOption {
         if (CollectionUtil.isEmpty(list)){
             return null;
         }
-        return list.get(0);
+        return list.getFirst();
+    }
+
+    @Override
+    public List<TcFileWithByteArray> readPermissionFileByteArrayByIdList(List<String> idList, FilePermissionEnum permission) {
+        List<TcFileWithInputStream> tcFileWithInputStreams = readPermissionFileInputStreamByIdList(idList,permission);
+        return CommonFileUtil.convertStreamToByteArray(tcFileWithInputStreams);
+    }
+
+    @Override
+    public TcFileWithByteArray readPermissionFileByteArrayById(String id, FilePermissionEnum permission) {
+        if (StrUtil.isBlank(id)){
+            return null;
+        }
+        List<TcFileWithByteArray> list = readPermissionFileByteArrayByIdList(Collections.singletonList(id), permission);
+        if (CollectionUtil.isEmpty(list)){
+            return null;
+        }
+        return list.getFirst();
+    }
+
+    @Override
+    public TcFileWithInputStream readFileInputStreamById(String id) {
+        if (StrUtil.isBlank(id)){
+            return null;
+        }
+        List<TcFileWithInputStream> list = readFileInputStreamByIdList(Collections.singletonList(id));
+        if (CollectionUtil.isEmpty(list)){
+            return null;
+        }
+        return list.getFirst();
     }
 
     @Override
     public List<TcFileWithByteArray> readFileByteArrayByIdList(List<String> idList) {
-        List<TcFileWithByteArray> list=new ArrayList<>();
         List<TcFileWithInputStream> tcFileWithInputStreams = readFileInputStreamByIdList(idList);
-        try{
-            if (CollectionUtil.isEmpty(tcFileWithInputStreams)){
-                return list;
-            }
-            for (TcFileWithInputStream fileWithInputStream:tcFileWithInputStreams){
-                InputStream inputStream=fileWithInputStream.getInputStream();
-                TcFileWithByteArray tcFileWithByteArray = new TcFileWithByteArray();
-                BeanUtils.copyProperties(fileWithInputStream,tcFileWithByteArray);
-                byte[] readBytes = IoUtil.readBytes(inputStream);
-                tcFileWithByteArray.setReadBytes(readBytes);
-                list.add(tcFileWithByteArray);
-            }
-            return list;
-        }catch (Exception e){
-            String msg=StrUtil.format("根据文件ID读取文件流失败", ExceptionUtil.stacktraceToString(e));
-            log.error(msg);
-            throw new CommonException(msg);
-        }finally {
-            if (CollectionUtil.isNotEmpty(tcFileWithInputStreams)){
-                for (TcFileWithInputStream fileWithInputStream:tcFileWithInputStreams){
-                    InputStream inputStream = fileWithInputStream.getInputStream();
-                    try {
-                        inputStream.close();
-                    }catch (Exception e){
-                        String msg=StrUtil.format("文件id->{},名称->{},流关闭失败",fileWithInputStream.getId(),fileWithInputStream.getFileName());
-                        log.error(msg,e);
-                    }
-                }
-            }
-        }
+        return CommonFileUtil.convertStreamToByteArray(tcFileWithInputStreams);
     }
 
 
@@ -196,7 +171,6 @@ public class MinioFileOption implements FileOption {
                 newTcFile.setStatus(FileStatusEnum.NOT_AVAILABLE.getValue());
                 tcFileMapper.updateById(newTcFile);
             }
-
             return tcFile;
         } catch (Exception e) {
             String msg = StrUtil.format("文件删除失败,ID->{}", id);
@@ -222,6 +196,18 @@ public class MinioFileOption implements FileOption {
             log.error(msg, e);
             throw new CommonException(msg);
         }
+    }
+
+    @Override
+    public void viewPermissionFile(String id, FilePermissionEnum permission, HttpServletResponse response) {
+        TcFileWithByteArray fileWithByteArray = readPermissionFileByteArrayById(id, permission);
+        CommonFileUtil.viewFileByByteArray(fileWithByteArray, response);
+    }
+
+    @Override
+    public void downloadPermissionFile(String id, FilePermissionEnum permission, HttpServletResponse response) {
+        TcFileWithByteArray fileWithByteArray = readPermissionFileByteArrayById(id, permission);
+        CommonFileUtil.downloadFileByteArray(fileWithByteArray, response);
     }
 
     @Override
@@ -252,7 +238,7 @@ public class MinioFileOption implements FileOption {
             response.setContentLengthLong(fileWithByteArray.getFileSize());
 
             // 在线打开方式 文件名应该编码成UTF-8
-            response.setHeader("Content-Disposition", "inline; filename=" + URLEncoder.encode(fileWithByteArray.getOriginalFileName(), "UTF-8"));
+            response.setHeader("Content-Disposition", "inline; filename=" + URLEncoder.encode(fileWithByteArray.getOriginalFileName(), StandardCharsets.UTF_8));
 
             OutputStream outputStream = response.getOutputStream();
             outputStream.write(readBytes);
@@ -291,7 +277,7 @@ public class MinioFileOption implements FileOption {
             // 字节流
             response.setContentType("application/octet-stream");
             // 在线下载方式 文件名应该编码成UTF-8
-            response.setHeader("Content-Disposition", "attachment; filename=" + URLEncoder.encode(fileWithByteArray.getOriginalFileName(), "UTF-8"));
+            response.setHeader("Content-Disposition", "attachment; filename=" + URLEncoder.encode(fileWithByteArray.getOriginalFileName(), StandardCharsets.UTF_8));
 
             OutputStream outputStream = response.getOutputStream();
             outputStream.write(readBytes);
@@ -350,120 +336,40 @@ public class MinioFileOption implements FileOption {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public CreateChunkUploadResult createChunkUpload(CreateChunkUploadParams params) {
-        String md5 = params.getMd5();
-        if (md5 == null) {
-            throw new CommonException("文件MD5不存在，无法判断是否继续分块上传");
-        }
-        TcFile saveFileEntity = CommonFileUtil.getSaveFileEntity(params.getFileName(), params.getFileSize());
-        TcFile md5File= CommonFileUtil.getFileByMd5(md5,saveFileEntity);
-        CreateChunkUploadResult result = new CreateChunkUploadResult();
-        if (md5File==null) {
-            LambdaQueryWrapper<TcFileChunk> chunkLambdaQueryWrapper = new LambdaQueryWrapper<>();
-            chunkLambdaQueryWrapper.eq(TcFileChunk::getMd5, md5).orderByDesc(TcFileChunk::getChunkNumber);
-            List<TcFileChunk> tcFileChunks = fileChunkMapper.selectList(chunkLambdaQueryWrapper);
-            BeanUtils.copyProperties(params, result);
-            result.setFileExists(false);
-            if (CollectionUtil.isEmpty(tcFileChunks)) {
-                String path = saveFileEntity.getPath();
-                String uploadId = MinioTemplate.createMultipartUpload(fileProperty.getPath(), path);
-                result.setFilePath(path);
-                result.setUploadId(uploadId);
-                result.setAlreadyChunkNumberList(new ArrayList<>());
-            } else {
-                TcFileChunk tcFileChunk = tcFileChunks.get(0);
-                result.setFilePath(tcFileChunk.getFilePath());
-                result.setUploadId(tcFileChunk.getUploadId());
-                List<Integer> alreadyChunkNumberList = tcFileChunks.stream().map(TcFileChunk::getChunkNumber).collect(Collectors.toList());
-                result.setAlreadyChunkNumberList(alreadyChunkNumberList);
-            }
-        } else {
-            result.setFileExists(true);
-            result.setFileId(md5File.getId());
-        }
-        return result;
+        return CommonFileUtil.createChunkUpload(params,tcFile -> {
+            String path = tcFile.getPath();
+            return MinioTemplate.createMultipartUpload(fileProperty.getPath(), path);
+        });
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public UploadChunkResult uploadChunk(UploadChunkParams params,byte[] bytes) {
-        if (bytes==null){
-            throw new CommonException("上传分块数据不能为空");
-        }
-        ValidationUtils.validateEntity(params);
-        Integer chunkNumber = params.getChunkNumber();
-        Integer chunkSize = params.getChunkSize();
-        String uploadId = params.getUploadId();
-        String md5 = params.getMd5();
-        String fileName = params.getFileName();
-        String filePath = params.getFilePath();
-        LambdaQueryWrapper<TcFileChunk> chunkLambdaQueryWrapper = new LambdaQueryWrapper<>();
-        chunkLambdaQueryWrapper.eq(TcFileChunk::getMd5, md5).eq(TcFileChunk::getChunkNumber, chunkNumber);
-        TcFileChunk tcFileChunk = fileChunkMapper.selectOne(chunkLambdaQueryWrapper);
-        UploadChunkResult result = new UploadChunkResult();
-        BeanUtils.copyProperties(params, result);
-        try {
-            if (tcFileChunk == null) {
-                UploadPartResponse uploadPartResponse = MinioTemplate.uploadPart(uploadId, fileProperty.getPath(), filePath, bytes, chunkNumber, chunkSize);
-                String etag = uploadPartResponse.etag();
-                tcFileChunk = new TcFileChunk();
-                tcFileChunk.setId(SnowIdUtil.getSnowId());
-                tcFileChunk.setChunkSize(chunkSize);
-                tcFileChunk.setChunkNumber(chunkNumber);
-                tcFileChunk.setFilePath(filePath);
-                tcFileChunk.setMd5(md5);
-                tcFileChunk.setFileName(fileName);
-                tcFileChunk.setUploadId(uploadId);
-                tcFileChunk.setCreateDate(new Date());
-                tcFileChunk.setOther1(etag);
-                fileChunkMapper.insert(tcFileChunk);
-            }
-            result.setChunkId(tcFileChunk.getId());
-            result.setEtag(tcFileChunk.getOther1());
-            return result;
-        } catch (Exception e) {
-            String msg = StrUtil.format("文件->{},第{}块上传失败", fileName, chunkNumber);
-            log.error(msg, e);
-            throw new CommonException(msg);
-        }
+        return CommonFileUtil.uploadChunk(params,tcFileChunk -> {
+            Integer chunkNumber = params.getChunkNumber();
+            Integer chunkSize = params.getChunkSize();
+            String uploadId = params.getUploadId();
+            String filePath = params.getFilePath();
+            UploadPartResponse uploadPartResponse = MinioTemplate.uploadPart(uploadId, fileProperty.getPath(), filePath, bytes, chunkNumber, chunkSize);
+            String etag = uploadPartResponse.etag();
+            tcFileChunk.setOther1(etag);
+            return tcFileChunk;
+        });
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public TcFile mergeChunk(MergeChunkParams params) {
-        String uploadId = params.getUploadId();
-        String fileName = params.getFileName();
-        String md5 = params.getMd5();
-        String filePath = params.getFilePath();
-        LambdaQueryWrapper<TcFileChunk> lambdaQueryWrapper=new LambdaQueryWrapper<>();
-        lambdaQueryWrapper.eq(TcFileChunk::getUploadId,uploadId);
-        List<TcFileChunk> tcFileChunks = fileChunkMapper.selectList(lambdaQueryWrapper);
-        if (CollectionUtil.isEmpty(tcFileChunks)){
-            throw new CommonException("uploadId对应数据不存在，无法合并大文件");
-        }
-        Part[] parts=new Part[tcFileChunks.size()];
-        long fileSize=0L;
-        for (int i=0;i<tcFileChunks.size();i++){
-            TcFileChunk chunk = tcFileChunks.get(i);
-            parts[i]=new Part(chunk.getChunkNumber(),chunk.getOther1());
-            fileSize = fileSize+chunk.getChunkSize();
-        }
-        ObjectWriteResponse objectWriteResponse = MinioTemplate.completeMultipartUpload(uploadId, fileProperty.getPath(), filePath, parts);
-        log.info("合并成功，minio文件etag->{}",objectWriteResponse.etag());
-        String prefix= FileUtil.getPrefix(fileName);
-        String suffix=FileUtil.getSuffix(fileName);
-        TcFile tcFile=new TcFile();
-        tcFile.setId(SnowIdUtil.getSnowId());
-        tcFile.setFileSize(fileSize);
-        tcFile.setStatus(FileStatusEnum.AVAILABLE.getValue());
-        tcFile.setOriginalFileName(fileName);
-        tcFile.setFileName(prefix);
-        tcFile.setExtName(suffix);
-        tcFile.setMd5(md5);
-        tcFile.setPath(filePath);
-        tcFile.setCreateDate(new Date());
-        tcFile.setCreateUser("system");
-        tcFileMapper.insert(tcFile);
-        fileChunkMapper.delete(lambdaQueryWrapper);
-        return tcFile;
+        return CommonFileUtil.mergeChunk(params, tcFileChunks -> {
+            String uploadId = params.getUploadId();
+            String filePath = params.getFilePath();
+            Part[] parts=new Part[tcFileChunks.size()];
+            for (int i=0;i<tcFileChunks.size();i++){
+                TcFileChunk chunk = tcFileChunks.get(i);
+                parts[i]=new Part(chunk.getChunkNumber(),chunk.getOther1());
+            }
+            ObjectWriteResponse objectWriteResponse = MinioTemplate.completeMultipartUpload(uploadId, fileProperty.getPath(), filePath, parts);
+            log.info("合并成功，minio文件etag->{}",objectWriteResponse.etag());
+        });
     }
 }

@@ -25,7 +25,7 @@ public class SmbUtil {
         return smbInstance;
     }
 
-    public static void main(String[] args) throws InterruptedException {
+    public static void main(String[] args)  {
 //        SmbUtil.getInstance("192.168.1.232","mis","mis").upload("信息部","/","图片1.png", FileUtil.getInputStream("F:\\pcb图\\图片1.png"));
 //        SmbUtil.getInstance("192.168.1.232","mis","mis").delete("信息部","/临时文件夹/","图片1.png");
 //        while (true){

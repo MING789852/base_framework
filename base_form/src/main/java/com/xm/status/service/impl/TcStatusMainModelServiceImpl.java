@@ -81,10 +81,7 @@ public class TcStatusMainModelServiceImpl implements TcStatusMainModelService {
             throw new CommonException("数据为空");
         }
         Date now=new Date();
-        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrToken();
-        if (currentLoginUserBySession==null){
-            throw new CommonException("未登录，无权限操作");
-        }
+        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrTokenNotNull();
         ValidationUtils.validateEntityListIgnore(list, Collections.singletonList("id"));
         for (TcStatusMainModel mainModel:list){
             if (StrUtil.isBlank(mainModel.getId())){
@@ -132,11 +129,11 @@ public class TcStatusMainModelServiceImpl implements TcStatusMainModelService {
 
         if (CollectionUtil.isNotEmpty(detailInstanceDtoList)){
             List<TcStatusDetailInstanceDto> activeList = detailInstanceDtoList.stream()
-                    .filter(TcStatusDetailInstance::getActive).collect(Collectors.toList());
+                    .filter(TcStatusDetailInstance::getActive).toList();
             if (activeList.size()!=1){
                 throw new CommonException("激活状态只能存在一个");
             }
-            String activeStatus = activeList.get(0).getCode();
+            String activeStatus = activeList.getFirst().getCode();
             saveOrUpdateResult.setActiveStatus(activeStatus);
 
             for (TcStatusDetailInstanceDto dto:detailInstanceDtoList){
@@ -205,10 +202,7 @@ public class TcStatusMainModelServiceImpl implements TcStatusMainModelService {
 
     @Override
     public List<TcStatusDetailInstanceDto> statusModelChangeAdd(StatusChangeAddDto statusChangeAddDto) {
-        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrToken();
-        if (currentLoginUserBySession==null){
-            throw new CommonException("未登录，无权限操作");
-        }
+        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrTokenNotNull();
         String statusMainModelId = statusChangeAddDto.getStatusMainModelId();
         String statusDetailModelId = statusChangeAddDto.getStatusDetailModelId();
         if (StrUtil.isBlank(statusDetailModelId)){

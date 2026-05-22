@@ -30,7 +30,7 @@ public class QueryData<T>{
     private void initLikeIn(List<String> list,String property){
         if (CollectionUtil.isNotEmpty(list)) {
             if (list.size()==1){
-                String s = list.get(0);
+                String s = list.getFirst();
                 wrapper.like(property, s);
             }else {
                 for (int i=0;i<list.size();i++){
@@ -63,16 +63,14 @@ public class QueryData<T>{
             }
         }
         if (QueryConditionEnum.NOT_IN.getValue().equals(condition)){
-            if (value instanceof List<?>) {
-                List<?> list = (List<?>) value;
+            if (value instanceof List<?> list) {
                 if (CollectionUtil.isNotEmpty(list)) {
                     wrapper.notIn(property, list);
                 }
             }
         }
         if (QueryConditionEnum.IN.getValue().equals(condition)){
-            if (value instanceof List<?>) {
-                List<?> list = (List<?>) value;
+            if (value instanceof List<?> list) {
                 if (CollectionUtil.isNotEmpty(list)) {
                     wrapper.in(property, list);
                 }
@@ -91,8 +89,7 @@ public class QueryData<T>{
             }
         }
         if (QueryConditionEnum.RANGE.getValue().equals(condition)){
-            if (value instanceof List<?>) {
-                List<?> list = (List<?>) value;
+            if (value instanceof List<?> list) {
                 if (CollectionUtil.isNotEmpty(list)) {
                     if (list.size() != 2) {
                         throw new CommonException("between条件错误");
@@ -113,8 +110,7 @@ public class QueryData<T>{
             }
         }
         if (QueryConditionEnum.BETWEEN_DATE_STR.getValue().equals(condition)){
-            if (value instanceof List<?>) {
-                List<?> list = (List<?>) value;
+            if (value instanceof List<?> list) {
                 if (CollectionUtil.isNotEmpty(list)) {
                     if (list.size() != 2) {
                         throw new CommonException("between条件错误");
@@ -122,8 +118,7 @@ public class QueryData<T>{
                     Object start = list.get(0);
                     Object end = list.get(1);
                     if (start!=null){
-                        if (start instanceof Date){
-                            Date startDate= (Date) start;
+                        if (start instanceof Date startDate){
                             start=DateUtil.format(startDate,"yyyy-MM-dd");
                         }
                         if (start instanceof String){
@@ -136,8 +131,7 @@ public class QueryData<T>{
                         }
                     }
                     if (end!=null){
-                        if (end instanceof Date){
-                            Date endDate= (Date) end;
+                        if (end instanceof Date endDate){
                             end=DateUtil.format(endDate,"yyyy-MM");
                         }
                         if (end instanceof String){
@@ -154,8 +148,7 @@ public class QueryData<T>{
             }
         }
         if (QueryConditionEnum.BETWEEN_MONTH_STR.getValue().equals(condition)){
-            if (value instanceof List<?>) {
-                List<?> list = (List<?>) value;
+            if (value instanceof List<?> list) {
                 if (CollectionUtil.isNotEmpty(list)) {
                     if (list.size() != 2) {
                         throw new CommonException("between条件错误");
@@ -163,8 +156,7 @@ public class QueryData<T>{
                     Object start = list.get(0);
                     Object end = list.get(1);
                     if (start!=null){
-                        if (start instanceof Date){
-                            Date startDate= (Date) start;
+                        if (start instanceof Date startDate){
                             start=DateUtil.format(startDate,"yyyy-MM");
                         }
                         if (start instanceof String){
@@ -177,8 +169,7 @@ public class QueryData<T>{
                         }
                     }
                     if (end!=null){
-                        if (end instanceof Date){
-                            Date endDate= (Date) end;
+                        if (end instanceof Date endDate){
                             end=DateUtil.format(endDate,"yyyy-MM");
                         }
                         if (end instanceof String){
@@ -195,8 +186,7 @@ public class QueryData<T>{
             }
         }
         if (QueryConditionEnum.BETWEEN_MONTH.getValue().equals(condition)){
-            if (value instanceof List<?>) {
-                List<?> list = (List<?>) value;
+            if (value instanceof List<?> list) {
                 if (CollectionUtil.isNotEmpty(list)) {
                     if (list.size() != 2) {
                         throw new CommonException("between条件错误");
@@ -204,8 +194,7 @@ public class QueryData<T>{
                     Object start = list.get(0);
                     Object end = list.get(1);
                     if (start!=null){
-                        if (start instanceof Date){
-                            Date startDate= (Date) start;
+                        if (start instanceof Date startDate){
                             start=DateUtil.beginOfMonth(startDate);
                         }
                         if (start instanceof String){
@@ -218,8 +207,7 @@ public class QueryData<T>{
                         }
                     }
                     if (end!=null){
-                        if (end instanceof Date){
-                            Date endDate= (Date) end;
+                        if (end instanceof Date endDate){
                             end=DateUtil.endOfMonth(endDate);
                         }
                         if (end instanceof String){
@@ -235,9 +223,8 @@ public class QueryData<T>{
                 }
             }
         }
-        if (QueryConditionEnum.BETWEEN_DATE.getValue().equals(condition)){
-            if (value instanceof List<?>) {
-                List<?> list = (List<?>) value;
+        if (QueryConditionEnum.BETWEEN_DATE_TIME.getValue().equals(condition)){
+            if (value instanceof List<?> list) {
                 if (CollectionUtil.isNotEmpty(list)) {
                     if (list.size() != 2) {
                         throw new CommonException("between条件错误");
@@ -245,8 +232,37 @@ public class QueryData<T>{
                     Object start = list.get(0);
                     Object end = list.get(1);
                     if (start!=null){
-                        if (start instanceof Date){
-                            Date startDate= (Date) start;
+                        if (start instanceof String){
+                            try {
+                                start=DateUtil.parseDateTime(start.toString());
+                            }catch (Exception e){
+                                log.error("start转换日期错误",e);
+                            }
+                        }
+                    }
+                    if (end!=null){
+                        if (end instanceof String){
+                            try {
+                                end=DateUtil.parseDateTime(end.toString());
+                            }catch (Exception e){
+                                log.error("end转换日期错误",e);
+                            }
+                        }
+                    }
+                    wrapper.between(property, start, end);
+                }
+            }
+        }
+        if (QueryConditionEnum.BETWEEN_DATE.getValue().equals(condition)){
+            if (value instanceof List<?> list) {
+                if (CollectionUtil.isNotEmpty(list)) {
+                    if (list.size() != 2) {
+                        throw new CommonException("between条件错误");
+                    }
+                    Object start = list.get(0);
+                    Object end = list.get(1);
+                    if (start!=null){
+                        if (start instanceof Date startDate){
                             start=DateUtil.beginOfDay(startDate);
                         }
                         if (start instanceof String){
@@ -259,8 +275,7 @@ public class QueryData<T>{
                         }
                     }
                     if (end!=null){
-                        if (end instanceof Date){
-                            Date endDate= (Date) end;
+                        if (end instanceof Date endDate){
                             end=DateUtil.endOfDay(endDate);
                         }
                         if (end instanceof String){

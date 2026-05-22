@@ -11,7 +11,7 @@ interface Prop {
   rowIndex?: number,
   rowData?: any,
   dictList?: any,
-  dictTagMapping?: any,
+  dictTagMapping?: DictTagMapping,
   border?: boolean,
   tableFn?: TableFnClass,
   rowColumnSpanMap?: any
@@ -38,7 +38,6 @@ interface MergeZeroMap{
   colSpanMap:any
 }
 const mergeZeroMap = defineModel<MergeZeroMap>('mergeZeroMap', {required: false, default: () => ({rowSpanMap:{},colSpanMap:{}})})
-const borderStyle  = ref('1px solid #ebeef5')
 const getStyle = (rowIndex: number,colIndex:number) => {
   const spanKey = `${rowIndex}_${colIndex}`;
   let spanData = props.rowColumnSpanMap[spanKey];
@@ -68,7 +67,7 @@ const getStyle = (rowIndex: number,colIndex:number) => {
     }
     style = {
       width: `${width}px`,
-      minHeight: `${height}px`,
+      height: `${height}px`,
       ...(rowSpan > 1 && {
         alignSelf: 'flex-start',
         zIndex: 20
@@ -93,7 +92,7 @@ const getStyle = (rowIndex: number,colIndex:number) => {
       visibility: visible?'visible':'hidden',
       justifyContent: 'center',
       alignItems: 'center',
-      minHeight: `${props.rowHeight}px`,
+      height: `${props.rowHeight}px`,
       width: `${colWidth}px`
     };
   }
@@ -124,10 +123,12 @@ const getStyle = (rowIndex: number,colIndex:number) => {
 .border_right{
   width: 100%;
   height: 100%;
-  border-right: v-bind(borderStyle);
-  border-bottom: v-bind(borderStyle);
-  &:last-child{
-    border-right: none;
-  }
+  border-top: 1px solid var(--el-border-color);
+  border-left: 1px solid var(--el-border-color);
+  border-right: 1px solid var(--el-border-color);
+  border-bottom: 1px solid var(--el-border-color);
+  //&:last-child{
+  //  border-right: none;
+  //}
 }
 </style>

@@ -4,7 +4,6 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.xm.advice.exception.exception.CommonException;
 import com.xm.auth.domain.entity.TcUser;
 import com.xm.status.domain.dto.TcStatusDetailInstanceDto;
 import com.xm.status.domain.entity.TcStatusDetailInstance;
@@ -34,10 +33,7 @@ public class TcStatusDetailInstanceServiceImpl implements TcStatusDetailInstance
     @Override
     public String saveOrUpdateData(List<TcStatusDetailInstance> list) {
         Date now=new Date();
-        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrToken();
-        if (currentLoginUserBySession==null){
-            throw new CommonException("未登录，无权限操作");
-        }
+        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrTokenNotNull();
         if (CollectionUtil.isNotEmpty(list)){
             for (TcStatusDetailInstance instance:list){
                 if (StrUtil.isBlank(instance.getId())){

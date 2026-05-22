@@ -1,4 +1,4 @@
-declare type QueryDefine = {
+type QueryDefine = {
   // 当前页数
   current?: number,
   // 每页数量
@@ -9,4 +9,9 @@ declare type QueryDefine = {
   queryParams?: any,
   // 排序条件
   orderByParams?: any,
+}
+
+interface QueryAction{
+    //选项操作
+    optionAction?:OptionAction
 }

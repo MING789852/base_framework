@@ -1,8 +1,9 @@
 package com.xm.msg.domain.entity;
 
+import java.io.Serial;
 import java.io.Serializable;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.Size;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 /**
@@ -31,5 +32,6 @@ public class TcMsgUserMapping implements Serializable {
     @NotBlank(message = "类型不能为空")
     private String type;
 
+    @Serial
     private static final long serialVersionUID = 1L;
 }

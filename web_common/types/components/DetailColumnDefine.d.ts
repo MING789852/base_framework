@@ -6,6 +6,8 @@ declare global{
     prop?: string,
     // 标签
     label?: string,
+    // 国际化
+    i18nLocale?: I18NLocale,
     // 输入提示
     placeholder?: string,
     // 是否禁止输入

@@ -71,10 +71,7 @@ public class TcFormDetailModelServiceImpl implements TcFormDetailModelService {
         }
         ValidationUtils.validateEntityListIgnore(list, Collections.singletonList("id"));
         Date now=new Date();
-        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrToken();
-        if (currentLoginUserBySession==null){
-            throw new CommonException("未登录，无权限操作");
-        }
+        TcUser currentLoginUserBySession = UserInfoUtil.getCurrentLoginUserBySessionOrTokenNotNull();
         for (TcFormDetailModel detailModel:list){
             if (StrUtil.isBlank(detailModel.getId())){
                 detailModel.setId(SnowIdUtil.getSnowId());

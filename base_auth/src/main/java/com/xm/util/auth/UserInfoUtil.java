@@ -6,21 +6,31 @@ import com.xm.advice.exception.exception.UnAuthException;
 import com.xm.auth.domain.entity.TcRole;
 import com.xm.auth.domain.entity.TcRouter;
 import com.xm.auth.domain.entity.TcUser;
+import com.xm.auth.enums.LoginTypeEnum;
+import com.xm.auth.enums.UserTypeEnum;
+import com.xm.auth.service.TcUserRoleRelService;
+import com.xm.auth.service.TcUserService;
 import com.xm.consts.AuthCacheKey;
 import com.xm.consts.SessionAttr;
 import com.xm.util.auth.params.RequestAction;
+import com.xm.util.bean.SpringBeanUtil;
 import com.xm.util.cache.CacheUtil;
+import com.xm.util.http.HttpRequestUtil;
 import lombok.extern.slf4j.Slf4j;
 
-import javax.servlet.http.HttpSession;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import jakarta.servlet.http.HttpSession;
+
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 
 @Slf4j
 public class UserInfoUtil {
+
+    private static final TcUserService userService;
+
+    static {
+        userService= SpringBeanUtil.getBeanByClass(TcUserService.class);
+    }
 
     /**
      * 判断是否有指定路由操作权限
@@ -33,6 +43,14 @@ public class UserInfoUtil {
         return currentRouterActionByRouterName.containsKey(actionName);
     }
 
+    public static void  userAddRoleCode(List<String> userIdList,List<String> roleCodeList){
+        TcUserRoleRelService beanByClass = SpringBeanUtil.getBeanByClass(TcUserRoleRelService.class);
+        beanByClass.userAddRoleByRoleCode(userIdList,roleCodeList);
+    }
+
+    /**
+     * 判断是否有指定角色权限
+     */
     public static boolean haveRoleCode(List<String> roleCodeList){
         if (isSuperPrivilege()){
             return true;
@@ -166,11 +184,45 @@ public class UserInfoUtil {
      * (根据accessToken或session)获取当前登录用户
      */
     public static TcUser getCurrentLoginUserBySessionOrToken(){
-        TcUser userBySession = LoginSessionUtil.getCurrentLoginUserBySession();
-        if (userBySession!=null){
-            return userBySession;
+        TcUser user = LoginSessionUtil.getCurrentLoginUserBySession();
+        if (user==null){
+            user = TokenSessionUtil.getCurrentLoginUserByAccessToken();
         }
-        return TokenSessionUtil.getCurrentLoginUserByAccessToken();
+        return user;
+    }
+
+
+    /**
+     * 获取当前有效的登录凭证类型
+     * 当AccessToken和Session同时存在时，默认认为它们是同一用户的合法凭证
+     * @return 当前活跃的登录类型枚举，如果未登录返回 LoginType.NONE
+     */
+    public static LoginTypeEnum getCurrentLoginType() {
+        try {
+            TcUser sessionUser = LoginSessionUtil.getCurrentLoginUserBySession();
+            TcUser tokenUser = TokenSessionUtil.getCurrentLoginUserByAccessToken();
+
+             if (sessionUser != null && tokenUser != null && !sessionUser.getId().equals(tokenUser.getId())) {
+                 log.warn("检测到Session和AccessToken指向不同用户，将优先使用AccessToken并清除旧Session");
+                 LoginSessionUtil.removeSessionByUserName(sessionUser.getUsername());
+                 return LoginTypeEnum.ACCESS_TOKEN;
+             }
+
+            if (sessionUser != null && tokenUser != null) {
+                return LoginTypeEnum.ACCESS_TOKEN_AND_SESSION;
+            }
+            if (tokenUser != null) {
+                return LoginTypeEnum.ACCESS_TOKEN;
+            }
+            if (sessionUser != null) {
+                return LoginTypeEnum.SESSION;
+            }
+            return LoginTypeEnum.NONE;
+        } catch (Exception e) {
+            // 根据你的日志框架记录日志，例如 log.error("获取登录类型失败", e);
+            // 此处选择静默处理，返回未登录。也可以选择抛出业务异常。
+            return LoginTypeEnum.NONE;
+        }
     }
 
     /**
@@ -184,6 +236,63 @@ public class UserInfoUtil {
         return TokenSessionUtil.getCurrentLoginRoleByAccessToken();
     }
 
+
+    /**
+     * 更新最后一次登录时间
+     */
+    public static void updateLastLoginTime(String id, Date date){
+        userService.updateLastLoginTime(id,date);
+    }
+
+    /**
+     * 根据用户ID获取用户
+     */
+    public static List<TcUser> getUserListByIdList(List<String> idList){
+        return userService.getUserListByIdList(idList);
+    }
+
+    /**
+     * 根据用户ID获取用户
+     */
+    public static TcUser getUserById(String id){
+        return userService.getUserById(id);
+    }
+
+    /**
+     * 根据用户名获取用户
+     */
+    public static List<TcUser> getUserListByUserNameList(List<String> userNameList){
+        return userService.getUserListByUserNameList(userNameList);
+    }
+
+    /**
+     * 根据用户名获取用户
+     */
+    public static TcUser getUserByUserName(String userName){
+        return userService.getUserByUserName(userName);
+    }
+
+    /**
+     * 根据工号获取用户
+     */
+    public static List<TcUser> getUserListByNickNameList(List<String> nickNameList){
+        return userService.getUserListByNickNameList(nickNameList);
+    }
+
+    /**
+     * 根据工号获取用户
+     */
+    public static TcUser getUserByWorkNum(String workNum){
+        return userService.getUserByWorkNum(workNum);
+    }
+
+    /**
+    * 获取所有默认类型用户
+     */
+    public static List<TcUser> getUserList(){
+        List<Integer> userTypeList = Arrays.stream(UserTypeEnum.values()).map(UserTypeEnum::getValue).toList();
+        return userService.getUserListByUserType(userTypeList);
+    }
 
     /**
      * 判断是否登录

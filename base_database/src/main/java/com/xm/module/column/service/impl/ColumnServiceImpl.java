@@ -4,7 +4,6 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.xm.advice.exception.exception.CommonException;
-import com.xm.annotation.IgnoreAuth;
 import com.xm.auth.domain.entity.TcUser;
 import com.xm.module.column.domain.params.ColumnConfig;
 import com.xm.core.params.ColumnProps;
@@ -57,16 +56,16 @@ public class ColumnServiceImpl implements ColumnService {
         Map<String, ColumnProps> dataBaseColumnsPropMap = dataBaseColumns.stream().collect(Collectors.toMap(ColumnProps::getProp, Function.identity()));
         //默认配置对数据库配置取差集就是新增
         List<String> newAddColumn = defaultColumnsPropMap.keySet().stream()
-                .filter(item -> !dataBaseColumnsPropMap.containsKey(item)).collect(Collectors.toList());
+                .filter(item -> !dataBaseColumnsPropMap.containsKey(item)).toList();
         //数据库配置对默认配置取差集就是删除
         List<String> deleteColumn = dataBaseColumnsPropMap.keySet().stream()
-                .filter(item -> !defaultColumnsPropMap.containsKey(item)).collect(Collectors.toList());
+                .filter(item -> !defaultColumnsPropMap.containsKey(item)).toList();
         /*
          * 以数据库为基底
          */
         //处理删除
         List<ColumnProps> databaseList =
-                dataBaseColumns.stream().filter(item -> !deleteColumn.contains(item.getProp())).collect(Collectors.toList());
+                dataBaseColumns.stream().filter(item -> !deleteColumn.contains(item.getProp())).toList();
         // 创建结果映射，容量为最终列表大小
         Map<Integer, ColumnProps> resultMap = new HashMap<>(databaseList.size() + newAddColumn.size());
         // 处理新增列：按默认顺序放入指定位置
@@ -84,7 +83,7 @@ public class ColumnServiceImpl implements ColumnService {
                 .filter(i -> !resultMap.containsKey(i))
                 .boxed()
                 .sorted()
-                .collect(Collectors.toList());
+                .toList();
         // 将数据库中的列按顺序填入空闲位置
         Iterator<Integer> indexIterator = availableIndexes.iterator();
         databaseList.forEach(column -> {
@@ -106,6 +105,7 @@ public class ColumnServiceImpl implements ColumnService {
             //名称类型
             dataBaseColumnProps.setType(defaultColumn.getType());
             dataBaseColumnProps.setLabel(defaultColumn.getLabel());
+            dataBaseColumnProps.setI18nLocale(defaultColumn.getI18nLocale());
             //子项
             if (ColumnPropsType.LEVEL.equals(defaultColumn.getType())){
                 List<ColumnProps> defaultChildren = defaultColumn.getChildren();

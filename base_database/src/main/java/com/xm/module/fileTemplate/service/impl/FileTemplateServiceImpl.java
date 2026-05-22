@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.xm.advice.exception.exception.CommonException;
+import com.xm.file.domain.entity.TcFile;
 import com.xm.module.config.domain.entity.TcConfig;
 import com.xm.module.fileTemplate.config.FileTemplateConfig;
 import com.xm.module.fileTemplate.domain.dto.FileTemplateSaveDto;
@@ -34,7 +35,15 @@ public class FileTemplateServiceImpl implements FileTemplateService {
         if (config==null){
             return new ArrayList<>();
         }else {
-            return JSONUtil.toList(JSONUtil.parseArray(config.getConfigValue()), FileTemplateDataVo.class);
+            List<FileTemplateDataVo> list = JSONUtil.toList(JSONUtil.parseArray(config.getConfigValue()), FileTemplateDataVo.class);
+            for (FileTemplateDataVo item:list){
+                String templateFile = item.getTemplateFile();
+                if (StrUtil.isNotBlank(templateFile)){
+                    List<TcFile> fileListByJson = FileListJsonUtil.getFileListByJson(templateFile);
+                    item.setFileList(fileListByJson);
+                }
+            }
+            return list;
         }
     }
 

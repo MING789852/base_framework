@@ -65,6 +65,8 @@ type BtnClickButton = {
 type ButtonProps = {
   /** 按钮文字 */
   label: string;
+  /** 按钮文字国际化 */
+  i18nLocale?: I18NLocale,
   /** 按钮尺寸 */
   size?: "large" | "default" | "small";
   /** 按钮类型 */

@@ -3,17 +3,15 @@ package com.xm.util;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.xm.advice.exception.exception.CommonException;
 import com.xm.auth.domain.entity.TcUser;
-import com.xm.auth.mapper.TcUserMapper;
 import com.xm.core.msg.params.JumpUrlParam;
 import com.xm.core.msg.params.Msg;
 import com.xm.flowable.domain.entity.TcBusinessApproving;
 import com.xm.flowable.domain.res.FlowableMsgCreate;
 import com.xm.flowable.enums.ProcessVariableNameEnum;
 import com.xm.flowable.enums.TaskStatusEnum;
-import com.xm.flowable.mapper.TcBusinessApprovingMapper;
+import com.xm.flowable.service.FlowableBusinessService;
 import com.xm.util.auth.UserInfoUtil;
 import com.xm.util.id.SnowIdUtil;
 import com.xm.util.msg.MsgUtil;
@@ -29,8 +27,7 @@ import java.util.stream.Collectors;
 @Slf4j
 public class FlowableMsgUtil {
 
-    private static TcBusinessApprovingMapper approvingMapper;
-    private static TcUserMapper tcUserMapper;
+    private static FlowableBusinessService businessService;
     private static TransactionTemplate transactionTemplate;
 
     @Autowired
@@ -40,13 +37,8 @@ public class FlowableMsgUtil {
 
 
     @Autowired
-    public  void setApprovingMapper(TcBusinessApprovingMapper approvingMapper) {
-        FlowableMsgUtil.approvingMapper = approvingMapper;
-    }
-
-    @Autowired
-    public  void setTcUserMapper(TcUserMapper tcUserMapper) {
-        FlowableMsgUtil.tcUserMapper = tcUserMapper;
+    public  void setBusinessService(FlowableBusinessService businessService) {
+        FlowableMsgUtil.businessService = businessService;
     }
 
 
@@ -61,35 +53,19 @@ public class FlowableMsgUtil {
         if (StrUtil.isBlank(processInstanceId)){
             throw new CommonException("流程为空，审批进度初始化失败");
         }
-        TcUser userBySession = UserInfoUtil.getCurrentLoginUserBySessionOrToken();
-        if (userBySession==null){
-            throw new CommonException("用户不存在，审批进度初始化失败");
-        }
         String creatorId = FlowableUtil.getMapVariable(processVariables, ProcessVariableNameEnum.creatorId.name());
-        LambdaQueryWrapper<TcBusinessApproving> approvingLambdaQueryWrapper=new LambdaQueryWrapper<>();
 
-        if (TaskStatusEnum.delete.equals(taskStatusEnum)){
-            approvingLambdaQueryWrapper.clear();
-            approvingLambdaQueryWrapper
-                    .eq(TcBusinessApproving::getBusinessType,businessType)
-                    .eq(TcBusinessApproving::getBusinessId,businessId);
-            approvingMapper.delete(approvingLambdaQueryWrapper);
+        if (TaskStatusEnum.deleteProcess.equals(taskStatusEnum)){
+            businessService.deleteApprovingList(businessType,businessId);
             FlowableMsgUtil.executeSend(creatorId,businessType, businessId,null, FlowableConst.TASK_TIP_TYPE_ALL_DELETE,null);
             log.info("流程删除，删除全部消息");
         } else if (Arrays.asList(TaskStatusEnum.rollback,TaskStatusEnum.rollBackRecordMsg).contains(taskStatusEnum)&&isFinish){
-            approvingLambdaQueryWrapper.clear();
-            approvingLambdaQueryWrapper
-                    .eq(TcBusinessApproving::getBusinessType,businessType)
-                    .eq(TcBusinessApproving::getBusinessId,businessId);
-            approvingMapper.delete(approvingLambdaQueryWrapper);
+            businessService.deleteApprovingList(businessType,businessId);
             FlowableMsgUtil.executeSend(creatorId,businessType, businessId,null,FlowableConst.TASK_TIP_TYPE_ALL_DELETE,null);
             log.info("流程回滚到开始节点，删除全部消息");
         } else {
             //获取之前审批任务人
-            approvingLambdaQueryWrapper
-                    .eq(TcBusinessApproving::getBusinessType,businessType)
-                    .eq(TcBusinessApproving::getBusinessId,businessId);
-            List<TcBusinessApproving> tcBusinessApprovings = approvingMapper.selectList(approvingLambdaQueryWrapper);
+            List<TcBusinessApproving> tcBusinessApprovings = businessService.getApprovingList(businessType,businessId);
             List<String> preApproveUserIdList = tcBusinessApprovings.stream().map(TcBusinessApproving::getUserId).collect(Collectors.toList());
 
 
@@ -103,12 +79,12 @@ public class FlowableMsgUtil {
                     approving.setBusinessId(businessId);
                     approving.setId(SnowIdUtil.getSnowId());
                     approving.setUserId(userId);
-                    TcUser user = tcUserMapper.selectById(approving.getUserId());
+                    TcUser user = UserInfoUtil.getUserById(approving.getUserId());
                     if (user==null){
                         throw new CommonException(StrUtil.format("下一流程审批人【{}】系统不存在,审批失败",userId));
                     }
                     approving.setUserName(user.getNickName());
-                    approvingMapper.insert(approving);
+                    businessService.saveOrUpdateApproving(approving);
                 }
             }
 
@@ -116,12 +92,7 @@ public class FlowableMsgUtil {
             List<String> copyPreApproveUserIdList = BeanUtil.copyToList(preApproveUserIdList, String.class);
             copyPreApproveUserIdList.removeAll(currentApproveUserIdList);
             if (CollectionUtil.isNotEmpty(copyPreApproveUserIdList)){
-                approvingLambdaQueryWrapper.clear();
-                approvingLambdaQueryWrapper
-                        .eq(TcBusinessApproving::getBusinessType,businessType)
-                        .eq(TcBusinessApproving::getBusinessId,businessId)
-                        .in(TcBusinessApproving::getUserId,copyPreApproveUserIdList);
-                approvingMapper.delete(approvingLambdaQueryWrapper);
+                businessService.deleteApprovingList(businessType,businessId,copyPreApproveUserIdList);
 
                 if (Arrays.asList(TaskStatusEnum.rollback,TaskStatusEnum.rollBackRecordMsg).contains(taskStatusEnum)
                         ||TaskStatusEnum.transfer.equals(taskStatusEnum)){

@@ -2,10 +2,12 @@ package com.xm.flowable.domain.entity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
+
+import java.io.Serial;
 import java.io.Serializable;
 import java.math.BigDecimal;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.Size;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 /**
@@ -14,6 +16,7 @@ import lombok.Data;
 @Data
 @TableName(value = "tc_flowable_elements")
 public class TcFlowableElements implements Serializable {
+    @Serial
     private static final long serialVersionUID = 1L;
 
     /**
